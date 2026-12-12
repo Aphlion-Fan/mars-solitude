@@ -30,6 +30,9 @@ export function MapPanel({
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
           {roads
             .filter(
+              ([a, b]) => a !== "solar" || b !== "rover" || has(s, "vehicle"),
+            )
+            .filter(
               ([a, b]) =>
                 ![a, b].includes("canyon") ||
                 (has(s, "fix") &&

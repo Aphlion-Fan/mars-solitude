@@ -40,7 +40,7 @@ export function Trail({
   return (
     <>
       <div className="scopeHead">
-        <b>04:12　/　重复信号</b>
+        <b>周期 42 s　/　重复信号</b>
         <span>方位记录 {logs.length} / 4</span>
       </div>
       <p>

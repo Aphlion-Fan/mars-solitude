@@ -1,3 +1,5 @@
+VAR photo = false
+VAR footprint = false
 VAR answered = false
 VAR took = false
 VAR heard = false
@@ -24,5 +26,11 @@ VAR formal = true
 }
 {took:
 石拱峡的信标由我拆除。请从搜救图上撤下 D4，别让人走那条暗路。
+}
+{photo && footprint:
+已比对黄旗下的背包和谷底左靴的鞋印。林岚最后一次离开车队，是为了给我标出回来的路。
+}
+{photo && !footprint:
+附上黄旗下队员的影像。请核对林岚登船时间，她在撤离后还留在谷口。
 }
 -> END

@@ -1,0 +1,123 @@
+dialog:has(.optics) {
+  width: min(94vw, 60em);
+}
+.visor {
+  display: grid;
+  grid-template-columns: 16fr 9fr;
+  gap: 0.6em;
+}
+.panorama,
+.loupe {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: #191714;
+}
+.panorama {
+  aspect-ratio: 16/9;
+  cursor: crosshair;
+}
+.panorama img {
+  display: block;
+  width: 100%;
+}
+.panorama em,
+.panorama i,
+.loupe:after {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.panorama em,
+.loupe:after {
+  content: "";
+  display: block;
+  width: 12%;
+  aspect-ratio: 1;
+  border: 1px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #110f0faa;
+}
+.panorama em:before,
+.loupe:before {
+  content: "";
+  position: absolute;
+  inset: 50% 50%;
+  transform: translate(-50%, -50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 1px #22150d;
+  z-index: 1;
+}
+.panorama i {
+  display: flex;
+  align-items: center;
+  background: #111c14cc;
+  color: #caf8c5;
+  padding: 0.2em;
+  border-radius: 50%;
+}
+.loupe img {
+  position: absolute;
+  width: 800%;
+  height: 450%;
+}
+.loupe span {
+  position: absolute;
+  bottom: 0.7em;
+  right: 0.8em;
+  background: #15140dbe;
+  padding: 0.2em 0.5em;
+}
+.loupe:after {
+  top: 50%;
+  left: 50%;
+  width: 52%;
+  border-style: dashed;
+}
+.optics .scopeHead {
+  margin: 0.8em 0;
+}
+.optics .findings {
+  font-size: 0.94em;
+  min-height: 3.5em;
+  background: #171410;
+  padding: 0.6em 0.85em;
+  border-left: 2px solid #d59456;
+}
+.optics .contact {
+  margin-bottom: 0;
+}
+.optics .contact button {
+  color: var(--gold);
+}
+@media (max-height: 800px) {
+  dialog:has(.optics) {
+    width: min(94vw, 52em);
+  }
+  dialog:has(.optics) article {
+    padding: 1em 1.35em;
+  }
+  dialog:has(.optics) header {
+    margin: 0;
+    padding: 0;
+  }
+  .optics p {
+    margin: 0.5em 0;
+  }
+}
+@media (max-width: 640px) {
+  .visor {
+    display: block;
+  }
+  .loupe {
+    width: 8em;
+    aspect-ratio: 1;
+    margin: 0.4em auto;
+  }
+  .optics .scopeHead {
+    flex-wrap: wrap;
+  }
+}

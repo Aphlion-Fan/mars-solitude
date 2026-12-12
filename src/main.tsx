@@ -1,3 +1,4 @@
+import { Optics } from "./optics-panel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -55,11 +56,12 @@ import scenes from "./scenes.json";
 
 type Scene = keyof typeof scenes;
 const keys = Object.keys(scenes);
-const files = ["hero", "opened", ...keys];
+const files = ["hero", "opened", "survey", ...keys];
 const art = (id: string) =>
   document.getElementById("art-" + id)?.textContent ?? "./art/" + id + ".webp";
 const fmt = (v: number) => Number(v.toFixed(2));
 const labels: Record<string, string> = {
+  optics: "山脊相机 · 撤离影像",
   trail: "寻踪 · 第六个信号",
   knock: "回应信标",
   board: "布设回路",
@@ -324,7 +326,7 @@ function App() {
     canyon: ["drone", "tracks", "relay", "salvage"],
     hab: ["terminal", "lock", "log", "pack"],
     solar: ["box", "tool", "panel"],
-    rover: ["cab", "cell"],
+    rover: ["cab", "cell", "optics"],
     comms: ["align", "radio", "note"],
     depot: ["cargo", "tape", "spare"],
     lock: ["suit", "map"],
@@ -333,6 +335,7 @@ function App() {
     radio: done("tune") ? ["send", "voice"] : ["local", "tune"],
   };
   const names: Record<string, string> = {
+    optics: "回放山脊相机",
     lock: "进入气闸",
     box: "打开接线箱",
     cab: "进入驾驶舱",
@@ -340,7 +343,10 @@ function App() {
     panel: "查看光伏板",
   };
   const info = record(
-    last || (!detail && s.history.length === 1 ? "start" : ""),
+    last ||
+      (!detail && s.site === "hab" && !done("diag") && !done("suit")
+        ? "start"
+        : ""),
   );
   const msg =
     last === "local"
@@ -402,6 +408,17 @@ function App() {
     </div>
   );
   function panel() {
+    if (page === "optics")
+      return (
+        <Optics
+          s={s}
+          image={art("survey")}
+          capture={(cmd) => {
+            run(cmd);
+            if (opt.sound) beep(820, 0.17);
+          }}
+        />
+      );
     if (page === "trail") return <Trail s={s} choose={choose} />;
     if (page === "knock")
       return (
@@ -532,6 +549,13 @@ function App() {
       return (
         <>
           {s.letter && <p>{s.letter}</p>}
+          {["hab", "rover"].includes(s.site) && !isDead && (
+            <div className="list">
+              <button onClick={() => open("optics")}>
+                回放山脊相机 <ArrowRight />
+              </button>
+            </div>
+          )}
           {data?.archive
             .slice()
             .reverse()
@@ -591,6 +615,9 @@ function App() {
           </p>
           <div className="list">
             {action("diag")}
+            <button onClick={() => open("optics")}>
+              回放山脊相机 <ArrowRight />
+            </button>
             {action("plan")}
             {action("eco")}
             {action("gen", s.generator ? "关闭制氧机" : "启动制氧机")}
@@ -828,7 +855,13 @@ function App() {
                 className={
                   "point " +
                   (done(id) ? "used" : "") +
-                  (opt.guidance && step.target === id && label !== "侧门"
+                  (opt.guidance &&
+                  (step.target === id ||
+                    (id === "optics" &&
+                      done("diag") &&
+                      !done("vehicle") &&
+                      !done("suit"))) &&
+                  label !== "侧门"
                     ? " lead"
                     : "")
                 }

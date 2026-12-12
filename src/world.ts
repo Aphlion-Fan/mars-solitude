@@ -1,3 +1,4 @@
+import { frameObject } from "./optics";
 import { locate } from "./bearings";
 import { adjusted, calibration, type ConsoleState } from "./instruments";
 import { Story } from "inkjs";
@@ -16,6 +17,7 @@ export const sites = {
 export type Site = keyof typeof sites;
 export const roads: [Site, Site, number][] = [
   ["hab", "solar", 20],
+  ["solar", "rover", 10],
   ["hab", "rover", 10],
   ["hab", "comms", 40],
   ["rover", "depot", 50],
@@ -115,14 +117,14 @@ export const known = (s: WorldState, k: Site) =>
   k === "canyon"
     ? has(s, "fix")
     : k === "comms"
-      ? ["log", "plan", "inspect", "relay"].some((i) => has(s, i))
+      ? ["log", "plan", "inspect", "relay", "dish"].some((i) => has(s, i))
       : k === "depot"
         ? has(s, "drive") || has(s, "log")
         : true;
 export function route(s: WorldState, k: Site) {
-  const edge = roads.find(
-    ([a, b]) => (a === s.site && b === k) || (a === k && b === s.site),
-  );
+  const edge = roads
+    .filter(([a, b]) => a !== "solar" || b !== "rover" || has(s, "vehicle"))
+    .find(([a, b]) => (a === s.site && b === k) || (a === k && b === s.site));
   const minutes = edge ? edge[2] + (dust(s.time) ? 10 : 0) : 0;
   const canyon = k === "canyon" || s.site === "canyon";
   const reason =
@@ -166,6 +168,16 @@ export function check(s: WorldState, id: string): string {
     return s.site === "comms" && has(s, "align") && !has(s, "tune")
       ? ""
       : "接收器不可用";
+  if (id.startsWith("photo/")) {
+    const obj = frameObject(id);
+    return !["hab", "rover"].includes(s.site)
+      ? "无影像终端"
+      : !obj
+        ? "目标未入框"
+        : has(s, obj)
+          ? "已识别"
+          : "";
+  }
   if (id.startsWith("plot/"))
     return has(s, "fix") ? "坐标已记录" : locate(s.history, id.slice(5));
   if (id.startsWith("knock/"))
@@ -208,12 +220,19 @@ function transmit(s: WorldState, formal: boolean) {
   ink.variablesState.$("formal", formal);
   ink.variablesState.$("answered", has(s, "relay"));
   ink.variablesState.$("took", has(s, "salvage"));
+  ink.variablesState.$("photo", has(s, "figure"));
+  ink.variablesState.$("footprint", has(s, "tracks"));
   ink.ChoosePathString("message");
   return ink.ContinueMaximally().trim();
 }
 export function act(state: WorldState, id: string) {
   const reason = check(state, id) || calibration(state, id, has(state, "full"));
   if (reason) throw Error(reason);
+  if (id.startsWith("photo/")) {
+    const n = structuredClone(state);
+    mark(n, frameObject(id));
+    return n;
+  }
   if (id === "relay") throw Error("请先输入回应节奏");
   if (id.startsWith("plot/")) id = "fix";
   if (id.startsWith("knock/")) id = "relay";

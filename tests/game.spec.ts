@@ -162,3 +162,82 @@ for (const saveLight of [true, false])
       }
     },
   );
+test("山脊回放支持鼠标取证、键盘微调与路线解锁", async ({ page: p }) => {
+  const { click, go } = controls(p);
+  await p.goto("/");
+  await click("新游戏", "山脊相机");
+  const frame = p.locator(".panorama");
+  const size = (await frame.boundingBox())!;
+  await frame.click({
+    position: { x: size.width * 0.11, y: size.height * 0.39 },
+  });
+  await click("识别目标");
+  await expect(p.locator(".findings")).toContainText("只需十分钟");
+  await frame.click({
+    position: { x: size.width * 0.45, y: size.height * 0.75 },
+  });
+  await frame.focus();
+  await p.keyboard.press("ArrowRight");
+  await p.keyboard.press("ArrowRight");
+  await p.keyboard.press("Enter");
+  await expect(p.locator(".findings")).toContainText("林岚");
+  await p.keyboard.press("Escape");
+  await click("气闸", "宇航服");
+  await go("火星车");
+  await go("太阳能阵列");
+  await expect(p.locator(".location")).toContainText("14:52");
+});
+test("兼容 v0.2 既有维修存档", async ({ page: p }) => {
+  await p.goto("/");
+  await p.evaluate(async () => {
+    const current = {
+      schemaVersion: 1,
+      site: "solar",
+      time: 902,
+      oxygen: 72,
+      energy: 18,
+      water: 12.5,
+      generator: true,
+      bottles: 0,
+      tanks: 0,
+      history: ["start", "suit", "solar", "inspect", "bridge"],
+      stamps: { start: 872, suit: 872, solar: 892, inspect: 892, bridge: 902 },
+      letter: "",
+      end: "",
+    };
+    const safe = {
+      ...current,
+      site: "hab",
+      history: ["start", "suit"],
+      time: 872,
+      oxygen: 78,
+      energy: 24,
+      water: 12.6,
+    };
+    await new Promise<void>((resolve, reject) => {
+      const r = indexedDB.open("mars-solitude", 1);
+      r.onsuccess = () => {
+        const tx = r.result.transaction("mission", "readwrite");
+        tx.objectStore("mission").put(
+          {
+            current,
+            safe,
+            archive: current.history,
+            schemaVersion: 1,
+            revision: 5,
+          },
+          1,
+        );
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+      };
+    });
+  });
+  await p.reload();
+  const { click, go } = controls(p);
+  await click("继续游戏");
+  await expect(p.locator(".mission")).toContainText("前往通信站");
+  await go("通信站");
+  await click("天线", "确认行动", "接收器", "手动调频");
+  await expect(p.locator(".wave")).toBeVisible();
+});

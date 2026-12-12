@@ -168,3 +168,40 @@ test("峡谷电芯二选一，改变可达路线与电文", () => {
     /信标由我拆除/,
   );
 });
+test("相机识别基于画面位置，抄近路并带回完整证词", () => {
+  assert.throws(() => play("photo/45,50"));
+  assert.throws(() => play("photo/11,39", "photo/11,39"));
+  assert.throws(() => play("suit", "@rover", "@solar"));
+  const t = play(
+    "photo/11,39",
+    "photo/78,14",
+    "photo/50,75",
+    "diag",
+    "suit",
+    "@rover",
+    "part",
+    "@solar",
+  );
+  assert.equal(t.time, 892);
+  assert.equal(route(t, "comms").reason, "");
+  assert.throws(() => act(t, "photo/10,39"));
+  const result = [
+    "inspect",
+    ...mainGrid,
+    "full",
+    "tool",
+    "plot/D4",
+    "@canyon",
+    "tracks",
+    "drone",
+    "knock/..-..",
+    "@comms",
+    "align",
+    "channel/8",
+    "phase/2",
+    "tune",
+    "send",
+  ].reduce(act, t);
+  assert.equal(result.end, "A");
+  assert.match(result.letter, /左靴/);
+});
