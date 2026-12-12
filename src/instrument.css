@@ -1,0 +1,133 @@
+.instrument .primary:disabled {
+  background: #39332b;
+  color: #c7bcaa;
+  border: var(--border);
+}
+.instrument .primary {
+  margin-top: 1em;
+}
+.scopeHead,
+.board,
+.tuning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65em;
+}
+.scopeHead {
+  font-size: 0.9em;
+  color: #d2c4ad;
+}
+.scopeHead b,
+.board > span,
+.live {
+  color: #ffc17b;
+}
+.board {
+  justify-content: center;
+  gap: 1.5em;
+  margin: 1em auto;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: min(32vh, 65%);
+  gap: 3px;
+  background: #0f0f0c;
+  padding: 5px;
+  border: var(--border);
+  border-radius: 4px;
+}
+.tiles button,
+.burn {
+  aspect-ratio: 1;
+  background: #36342d;
+  position: relative;
+  color: #c7b79d;
+  border-radius: 2px;
+}
+.tiles button.live {
+  color: #ffb36c;
+  background: #513820;
+}
+.tiles button:disabled {
+  opacity: 0.22;
+}
+.tiles button:enabled:hover {
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.tiles svg {
+  width: 100%;
+  height: 100%;
+}
+.tiles small {
+  position: absolute;
+  top: 3%;
+  left: 6%;
+  font: 600 0.8em var(--mono);
+}
+.burn {
+  display: grid;
+  place-items: center;
+  font-size: 1.7em;
+  color: #d07655;
+  background: repeating-linear-gradient(
+    45deg,
+    #301e15,
+    #301e15 6px,
+    #201916 6px,
+    #201916 12px
+  );
+}
+.wave {
+  width: 100%;
+  height: auto;
+  background-color: #171714;
+  background-image:
+    linear-gradient(#85766030 1px, transparent 1px),
+    linear-gradient(90deg, #85766030 1px, transparent 1px);
+  background-size: 5% 16.666%;
+  border: var(--border);
+  margin-bottom: 0.5em;
+}
+.tuning {
+  margin: 1em 0;
+  font-variant-numeric: tabular-nums;
+}
+.tuning input {
+  flex: 1;
+  min-width: 2em;
+  accent-color: var(--gold);
+}
+.tuning button {
+  border: var(--border);
+  width: 2.25em;
+  height: 2.25em;
+}
+.instrument details {
+  font-size: 0.92em;
+  line-height: 1.7;
+  padding: 0.6em 0;
+}
+.instrument summary {
+  color: #dfc4a9;
+}
+dialog:has(.instrument) article {
+  padding: 1.15em 1.55em;
+}
+dialog:has(.instrument) header {
+  margin-bottom: 0.75em;
+  padding-bottom: 0.5em;
+}
+@media (max-height: 780px) {
+  .instrument p {
+    margin: 0.4em 0;
+    line-height: 1.55;
+  }
+  .board {
+    margin: 0.5em auto;
+  }
+  .tiles {
+    width: min(29vh, 62%);
+  }
+}

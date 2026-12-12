@@ -10,6 +10,27 @@ import {
   supply,
   clock,
 } from "../src/world";
+const mainGrid = [
+  "turn/3",
+  "turn/3",
+  "turn/0",
+  "turn/1",
+  "turn/2",
+  "turn/2",
+  "turn/2",
+  "turn/5",
+  "turn/5",
+];
+const bypassGrid = [
+  "turn/3",
+  "turn/6",
+  "turn/7",
+  "turn/8",
+  "turn/8",
+  "turn/5",
+  "turn/5",
+  "turn/5",
+];
 const play = (...ids: string[]) => ids.reduce(act, initial());
 test("T01 / T02 opening and route checks", () => {
   const s = initial();
@@ -48,14 +69,19 @@ test("T03 / T05 two distinct transcripts and endings", () => {
       ...(main ? ["@rover", "part", "@hab"] : []),
       "@solar",
       "inspect",
+      ...(main ? mainGrid : bypassGrid),
       main ? "full" : "bridge",
     );
     assert.equal(supply(s), main ? 4 : 3);
     assert.throws(() => act(s, main ? "bridge" : "full"));
-    const t = ["@comms", "align", "tune", main ? "send" : "voice"].reduce(
-      act,
-      s,
-    );
+    const t = [
+      "@comms",
+      "align",
+      "channel/8",
+      main ? "phase/2" : "phase/6",
+      "tune",
+      main ? "send" : "voice",
+    ].reduce(act, s);
     assert.equal(t.end, main ? "A" : "B");
     assert.match(t.letter, main ? /四组/ : /三组/);
     assert.throws(() => act(t, "voice"));
@@ -68,7 +94,7 @@ test("T04 deterministic ticks, zero power and recovery", () => {
   assert.equal(advanceTime(s, 10, true).oxygen, 76);
   assert.equal(advanceTime(s, 60).water, 12.4);
   assert.equal(advanceTime(s, 120).generator, false);
-  const t = play("suit", "@solar", "inspect", "bridge");
+  const t = play("suit", "@solar", "inspect", ...bypassGrid, "bridge");
   assert.equal(supply({ ...t, time: 1030 }), 1);
   assert.equal(supply({ ...t, time: 1080 }), 0);
   assert.equal(
@@ -84,4 +110,19 @@ test("T05 nonrepeatable items and resource failure", () => {
   assert.throws(() => act(play("pack"), "pack"));
   assert.equal(advanceTime(t, 600).end, "C");
   assert.ok(has(advanceTime({ ...t, water: 1 / 300 }, 1), "C"));
+});
+test("模拟接线与调频只在校验成功后允许入网，错误无损", () => {
+  const s = play("suit", "@solar", "inspect");
+  assert.throws(() => act(s, "bridge"));
+  assert.throws(() => act(s, "turn/4"));
+  assert.throws(() => act(s, "turn/9"));
+  const t = bypassGrid.reduce(act, s);
+  assert.equal(s.time, t.time);
+  assert.equal(s.energy, t.energy);
+  assert.throws(() => act(act(t, "reset/0"), "bridge"));
+  const comms = ["bridge", "@comms", "align", "channel/8"].reduce(act, t);
+  assert.throws(() => act(comms, "tune"));
+  assert.throws(() => act(comms, "phase/8"));
+  assert.throws(() => act(act(comms, "phase/2"), "tune"));
+  assert.equal(act(act(comms, "phase/6"), "tune").time, comms.time + 10);
 });

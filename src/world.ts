@@ -1,3 +1,4 @@
+import { adjusted, calibration, type ConsoleState } from "./instruments";
 import { Story } from "inkjs";
 import script from "./story.ink.json";
 import events from "./events.json";
@@ -18,7 +19,7 @@ export const roads: [Site, Site, number][] = [
   ["rover", "depot", 50],
   ["solar", "comms", 30],
 ];
-export type WorldState = {
+export type WorldState = ConsoleState & {
   schemaVersion: 1;
   site: Site;
   time: number;
@@ -142,6 +143,14 @@ export const actions: Record<string, [string, string, number]> =
 export function check(s: WorldState, id: string) {
   if (s.end === "C") return "任务已终止";
   if (id.startsWith("@")) return route(s, id.slice(1) as Site).reason;
+  if (/^(turn\/[01235678]|reset\/0)$/.test(id))
+    return s.site === "solar" && has(s, "inspect") && !fixed(s)
+      ? ""
+      : "接线箱不可用";
+  if (/^(channel\/([1-9]|1[012])|phase\/[0-7])$/.test(id))
+    return s.site === "comms" && has(s, "align") && !has(s, "tune")
+      ? ""
+      : "接收器不可用";
   const item = actions[id];
   if (!item || !["any", s.site].includes(item[0])) return "当前位置无法操作";
   if (has(s, id)) return "已完成 · 可在日志重读";
@@ -176,8 +185,9 @@ function transmit(s: WorldState, formal: boolean) {
   return ink.ContinueMaximally().trim();
 }
 export function act(state: WorldState, id: string) {
-  const reason = check(state, id);
+  const reason = check(state, id) || calibration(state, id, has(state, "full"));
   if (reason) throw Error(reason);
+  if (id.includes("/")) return { ...state, ...adjusted(state, id) };
   const travel = id.startsWith("@"),
     to = id.slice(1) as Site;
   let s = structuredClone(state);

@@ -40,6 +40,10 @@ for (const main of [true, false]) {
         "接线箱",
         "检查接头",
         main ? "重接主路" : "旁路供电",
+        ...(main
+          ? ["B1", "B1", "A1", "A2", "A3", "A3", "A3", "B3", "B3"]
+          : ["B1", "C1", "C2", "C3", "C3", "B3", "B3", "B3"]),
+        "接入回路",
         "确认行动",
       );
       const before = await p.locator(".meters").innerText();
@@ -57,12 +61,17 @@ for (const main of [true, false]) {
         await go("居住舱");
         await go("通信站");
       }
+      await click("维护记录", "天线", "确认行动", "接收器", "手动调频");
+      await expect(
+        p.getByText("锁定信号", { exact: false }).last(),
+      ).toBeDisabled();
+      await p.getByRole("slider", { name: "频道" }).focus();
+      for (let i = 0; i < 5; i++) await p.keyboard.press("ArrowRight");
+      await p.getByRole("slider", { name: "相位" }).focus();
+      for (let i = 0; i < (main ? 2 : 6); i++)
+        await p.keyboard.press("ArrowRight");
       await click(
-        "维护记录",
-        "天线",
-        "确认行动",
-        "接收器",
-        "08",
+        "锁定信号",
         "确认行动",
         main ? "发送私人留言" : "发送任务报告",
         "确认行动",
@@ -105,3 +114,15 @@ test("指引可逐级展开，定位与查看路线不耗时间", async ({ page:
   await p.keyboard.press("Escape");
   await expect(p.locator(".location")).toContainText("14:32");
 });
+test("接片转动后立即刷新，保留形状且未扣维修费",async({page:p})=>{
+ const {click,go}=controls(p)
+ await p.goto("/")
+ await click("新游戏","气闸","宇航服")
+ await go("太阳能阵列")
+ await click("接线箱","检查接头","旁路供电","B1")
+ await p.reload()
+ await click("继续游戏","接线箱","旁路供电")
+ await expect(p.locator(".live").first()).toHaveAccessibleName("B1 下左")
+ await expect(p.locator(".location")).toContainText("14:52")
+ await expect(p.getByText("等待线路连通",{exact:false})).toBeDisabled()
+})

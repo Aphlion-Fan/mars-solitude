@@ -47,6 +47,8 @@ import { sound, beep } from "./audio";
 import archiveText from "./archive.json";
 const archive: Record<string, string> = archiveText;
 import { Guide, guide, TravelNote } from "./guide";
+import { Switchboard, Tuner } from "./console";
+import { phaseFor } from "./instruments";
 import scenes from "./scenes.json";
 
 type Scene = keyof typeof scenes;
@@ -56,6 +58,10 @@ const art = (id: string) =>
   document.getElementById("art-" + id)?.textContent ?? "./art/" + id + ".webp";
 const fmt = (v: number) => Number(v.toFixed(2));
 const labels: Record<string, string> = {
+  board: "布设回路",
+  tuner: "手动调频",
+  freq: "频道旋钮",
+  uplink: "上行链路",
   guide: "任务指引",
   map: "区域地图",
   bag: "随身背包",
@@ -243,7 +249,13 @@ function App() {
       ["gen", "drink", "air"].includes(id)
     ) {
       plan(id);
-      open("confirm");
+      open(
+        id === "tune"
+          ? "tuner"
+          : ["bridge", "full"].includes(id)
+            ? "board"
+            : "confirm",
+      );
     } else execute(id);
   }
   const action = (id: string, label?: string) => {
@@ -272,7 +284,7 @@ function App() {
     cab: "储物柜在右手边。车载导航还保留着上一次出发的记录。",
     radio: done("tune")
       ? "载波锁定。选择给地球的最后一段话。"
-      : "左边是上行屏，右边是频道旋钮。天线需要对准深空。维护记录就在站外。",
+      : "从右侧旋钮进入手动调频。近距回声可以测相位，站外维护记录写着频道编号。",
     pressure:
       "内外压差稳定。气闸的联锁灯从黄转白。穿好宇航服后就能打开地图出发。",
     panel:
@@ -313,7 +325,12 @@ function App() {
   const info = record(
     last || (!detail && s.history.length === 1 ? "start" : ""),
   );
-  const msg = info?.[2] || tips[last] || tips[scene] || tips.return;
+  const msg =
+    last === "local"
+      ? "近距回波测得相位补偿值 0" +
+        phaseFor(done("full")) +
+        "。记下这个数字，用它对齐远程波形。"
+      : info?.[2] || tips[last] || tips[scene] || tips.return;
   const alert =
     (scene === "hab" && !fixed(s)) ||
     (scene === "box" && !fixed(s)) ||
@@ -549,6 +566,21 @@ function App() {
           </div>
         </>
       );
+    const adjust = (cmd: string) => {
+      run(cmd);
+      if (opt.sound) beep(240 + Number(cmd.split("/")[1]) * 36, 0.05);
+    };
+    if (page === "board")
+      return (
+        <Switchboard
+          s={s}
+          main={pending === "full"}
+          run={adjust}
+          submit={() => open("confirm")}
+        />
+      );
+    if (page === "tuner")
+      return <Tuner s={s} run={adjust} submit={() => open("confirm")} />;
     if (page === "confirm") {
       const n = act(s, pending),
         fatal = n.end === "C",
