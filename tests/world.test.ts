@@ -126,3 +126,45 @@ test("模拟接线与调频只在校验成功后允许入网，错误无损", ()
   assert.throws(() => act(act(comms, "phase/2"), "tune"));
   assert.equal(act(act(comms, "phase/6"), "tune").time, comms.time + 10);
 });
+import { locate, coordinates, readings } from "../src/bearings";
+test("任取两个方位都能唯一定位，单个方位不可猜坐标", () => {
+  for (const a of readings)
+    for (const b of readings) {
+      if (a === b) assert.ok(locate([a.key], "D4"));
+      else
+        assert.deepEqual(
+          coordinates.filter((cell) => !locate([a.key, b.key], cell)),
+          ["D4"],
+        );
+    }
+});
+test("峡谷电芯二选一，改变可达路线与电文", () => {
+  const solar = play(
+    "diag",
+    "suit",
+    "@solar",
+    "inspect",
+    ...bypassGrid,
+    "bridge",
+    "tool",
+  );
+  assert.throws(() => act(solar, "@canyon"));
+  assert.throws(() => act(solar, "plot/D3"));
+  const here = ["plot/D4", "@canyon", "drone"].reduce(act, solar);
+  assert.throws(() => act(here, "knock/-----"));
+  assert.throws(() => act(here, "relay"));
+  const signal = act(here, "knock/..-..");
+  assert.throws(() => act(signal, "salvage"));
+  const salvage = act(here, "salvage");
+  assert.throws(() => act(salvage, "knock/..-.."));
+  assert.throws(() => act(salvage, "@comms"));
+  const charge = act(salvage, "discharge");
+  assert.equal(charge.energy, salvage.energy + 24);
+  assert.throws(() => act(charge, "discharge"));
+  const transmit = ["@comms", "align", "channel/8", "phase/6", "tune", "voice"];
+  assert.match(transmit.reduce(act, signal).letter, /峡谷的灯/);
+  assert.match(
+    transmit.reduce(act, act(charge, "@solar")).letter,
+    /信标由我拆除/,
+  );
+});

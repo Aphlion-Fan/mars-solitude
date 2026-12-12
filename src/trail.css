@@ -1,0 +1,126 @@
+.logs,
+.survey,
+.knock,
+.knockButtons {
+  display: grid;
+  gap: 0.4em;
+  margin: 0.9em 0;
+}
+.logs {
+  grid-template-columns: repeat(2, 1fr);
+}
+.logs div {
+  background: #171612;
+  padding: 0.55em 0.75em;
+  border-left: 2px solid #5d5245;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3em;
+}
+.logs .found {
+  border-color: var(--gold);
+}
+.found small {
+  color: var(--gold);
+}
+.survey {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  background:
+    radial-gradient(ellipse at bottom left, #553824, transparent 70%),
+    repeating-radial-gradient(
+      ellipse at 70% 180%,
+      #a2825730 0px,
+      transparent 2px,
+      transparent 11px
+    ),
+    #141311;
+}
+.survey button,
+.knock span,
+.knockButtons button {
+  height: 2.5em;
+  border: var(--border);
+  font-family: var(--mono), sans-serif;
+}
+.survey button {
+  color: #decab4;
+  gap: 0.15em;
+}
+.survey b {
+  font-family: sans-serif;
+  color: var(--gold);
+}
+.survey .ray {
+  background: #da93464d;
+}
+.survey .pick {
+  border: 2px solid var(--gold);
+  color: white;
+}
+.scopeHead + .primary {
+  margin-top: 1em;
+}
+.scopeHead button {
+  flex-shrink: 0;
+}
+.knock {
+  grid-template-columns: repeat(5, 1fr);
+}
+.knock span {
+  display: grid;
+  place-items: center;
+  background: #171512;
+  color: var(--gold);
+}
+.knockButtons {
+  grid-template-columns: repeat(3, 1fr);
+}
+button.primary:disabled {
+  background: #3d362c;
+  color: #ad9e88;
+  border: var(--border);
+}
+.trailBadge {
+  position: absolute;
+  right: 3vw;
+  top: 5.5em;
+  background: #161412df;
+  border: var(--border);
+  color: #ffd3a9;
+  padding: 0.55em 0.8em;
+  z-index: 2;
+}
+.trailBadge small {
+  color: inherit;
+}
+.stage .caption {
+  top: auto;
+  bottom: 25%;
+  font-size: 0.75em;
+}
+@media (max-width: 950px) {
+  .trailBadge {
+    top: 8.5em;
+  }
+  .trailBadge small {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .trailBadge {
+    top: 12em;
+    font-size: 0.8em;
+  }
+  .logs {
+    grid-template-columns: 1fr;
+  }
+  .survey button {
+    font-size: 0.84em;
+  }
+}
+.canyon {
+  left: 75%;
+  top: 25%;
+}

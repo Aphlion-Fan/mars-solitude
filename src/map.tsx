@@ -10,7 +10,8 @@ import {
   type WorldState,
 } from "./world";
 const pos: Record<Site, number[]> = {
-  hab: [47, 65],
+  hab: [47, 42],
+  canyon: [47, 82],
   solar: [65, 21],
   comms: [86, 68],
   rover: [29, 22],
@@ -27,23 +28,31 @@ export function MapPanel({
     <>
       <div className="chart">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          {roads.map(([a, b]) => (
-            <line
-              key={a + b}
-              x1={pos[a][0]}
-              y1={pos[a][1]}
-              x2={pos[b][0]}
-              y2={pos[b][1]}
-              stroke={known(s, a) && known(s, b) ? "#ce9969" : "#746455"}
-              strokeWidth=".45"
-              strokeDasharray="1 1"
-            />
-          ))}
+          {roads
+            .filter(
+              ([a, b]) =>
+                ![a, b].includes("canyon") ||
+                (has(s, "fix") &&
+                  (![a, b].includes("comms") || has(s, "relay"))),
+            )
+            .map(([a, b]) => (
+              <line
+                key={a + b}
+                x1={pos[a][0]}
+                y1={pos[a][1]}
+                x2={pos[b][0]}
+                y2={pos[b][1]}
+                stroke={known(s, a) && known(s, b) ? "#ce9969" : "#746455"}
+                strokeWidth=".45"
+                strokeDasharray="1 1"
+              />
+            ))}
         </svg>
         {Object.entries(sites).map(([k, label]) => {
           const key = k as Site,
             [x, y] = pos[key],
             r = route(s, key);
+          if (key === "canyon" && !known(s, key)) return null;
           return (
             <button
               key={k}
@@ -75,10 +84,16 @@ export function MapPanel({
         　往返沿同一路线
       </p>
       <div className="list">
+        {!has(s, "fix") && (
+          <button onClick={() => go("trail")}>
+            追查未知信号 <span>方位交汇 →</span>
+          </button>
+        )}
         {Object.keys(sites).map((k) => {
           const key = k as Site,
             r = route(s, key);
-          return s.site === key ? null : (
+          return s.site === key ||
+            (key === "canyon" && !known(s, key)) ? null : (
             <button key={k} disabled={!!r.reason} onClick={() => go("@" + k)}>
               <div className="mapitem">
                 {known(s, key) ? sites[key] : "未确认坐标"}

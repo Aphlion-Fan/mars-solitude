@@ -114,15 +114,51 @@ test("指引可逐级展开，定位与查看路线不耗时间", async ({ page:
   await p.keyboard.press("Escape");
   await expect(p.locator(".location")).toContainText("14:32");
 });
-test("接片转动后立即刷新，保留形状且未扣维修费",async({page:p})=>{
- const {click,go}=controls(p)
- await p.goto("/")
- await click("新游戏","气闸","宇航服")
- await go("太阳能阵列")
- await click("接线箱","检查接头","旁路供电","B1")
- await p.reload()
- await click("继续游戏","接线箱","旁路供电")
- await expect(p.locator(".live").first()).toHaveAccessibleName("B1 下左")
- await expect(p.locator(".location")).toContainText("14:52")
- await expect(p.getByText("等待线路连通",{exact:false})).toBeDisabled()
-})
+test("接片转动后立即刷新，保留形状且未扣维修费", async ({ page: p }) => {
+  const { click, go } = controls(p);
+  await p.goto("/");
+  await click("新游戏", "气闸", "宇航服");
+  await go("太阳能阵列");
+  await click("接线箱", "检查接头", "旁路供电", "B1");
+  await p.reload();
+  await click("继续游戏", "接线箱", "旁路供电");
+  await expect(p.locator(".live").first()).toHaveAccessibleName("B1 下左");
+  await expect(p.locator(".location")).toContainText("14:52");
+  await expect(p.getByText("等待线路连通", { exact: false })).toBeDisabled();
+});
+for (const saveLight of [true, false])
+  test(
+    "寻踪与峡谷 / " + (saveLight ? "回应信标" : "拆取电芯"),
+    async ({ page: p }) => {
+      const { click, go } = controls(p);
+      await p.goto("/");
+      await click("新游戏", "能源终端", "诊断母线", "气闸", "宇航服");
+      await go("太阳能阵列");
+      await click("检修盒", "寻踪", "坐标 D3");
+      await expect(p.getByText("写入地图", { exact: false })).toBeDisabled();
+      await click("坐标 D4", "写入地图");
+      await go("石拱峡");
+      await click("探测器", "靴印");
+      if (saveLight) {
+        await click(
+          "信标",
+          "长按",
+          "清空",
+          "短按",
+          "短按",
+          "长按",
+          "短按",
+          "短按",
+          "点亮引航灯",
+          "确认行动",
+        );
+        await go("通信站");
+        await expect(p.locator(".location")).toContainText("通信站");
+      } else {
+        await click("电芯", "确认行动", "背包", "接入便携电芯", "确认行动");
+        await expect(p.locator(".meters")).toContainText("38%");
+        await click("地图");
+        await expect(p.locator("dialog")).toContainText("需点亮峡谷引航灯");
+      }
+    },
+  );

@@ -1,3 +1,5 @@
+VAR answered = false
+VAR took = false
 VAR heard = false
 VAR stable = false
 VAR formal = true
@@ -16,5 +18,11 @@ VAR formal = true
 四组电池都接上了。我会让门廊的灯一直亮着。
 - else:
 只剩三组。为省电，我每小时点一次灯。
+}
+{answered:
+林岚，峡谷的灯亮了。隔着两公里的石头，我听见了。
+}
+{took:
+石拱峡的信标由我拆除。请从搜救图上撤下 D4，别让人走那条暗路。
 }
 -> END

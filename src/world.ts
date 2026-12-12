@@ -1,3 +1,4 @@
+import { locate } from "./bearings";
 import { adjusted, calibration, type ConsoleState } from "./instruments";
 import { Story } from "inkjs";
 import script from "./story.ink.json";
@@ -10,6 +11,7 @@ export const sites = {
   rover: "火星车",
   comms: "通信站",
   depot: "补给点",
+  canyon: "石拱峡",
 };
 export type Site = keyof typeof sites;
 export const roads: [Site, Site, number][] = [
@@ -18,6 +20,9 @@ export const roads: [Site, Site, number][] = [
   ["hab", "comms", 40],
   ["rover", "depot", 50],
   ["solar", "comms", 30],
+  ["solar", "canyon", 20],
+  ["depot", "canyon", 20],
+  ["canyon", "comms", 20],
 ];
 export type WorldState = ConsoleState & {
   schemaVersion: 1;
@@ -107,40 +112,50 @@ export function advanceTime(
   return s;
 }
 export const known = (s: WorldState, k: Site) =>
-  k === "comms"
-    ? ["log", "plan", "inspect"].some((i) => has(s, i))
-    : k === "depot"
-      ? has(s, "drive") || has(s, "log")
-      : true;
+  k === "canyon"
+    ? has(s, "fix")
+    : k === "comms"
+      ? ["log", "plan", "inspect", "relay"].some((i) => has(s, i))
+      : k === "depot"
+        ? has(s, "drive") || has(s, "log")
+        : true;
 export function route(s: WorldState, k: Site) {
   const edge = roads.find(
     ([a, b]) => (a === s.site && b === k) || (a === k && b === s.site),
   );
   const minutes = edge ? edge[2] + (dust(s.time) ? 10 : 0) : 0;
+  const canyon = k === "canyon" || s.site === "canyon";
   const reason =
     k === s.site
       ? "当前位置"
-      : !known(s, k)
-        ? "坐标未确认 · 查阅交接日志"
-        : !has(s, "suit")
-          ? "请先在居住舱气闸穿戴宇航服"
-          : !edge
-            ? k === "depot"
-              ? "需从火星车出发"
-              : s.site === "depot"
-                ? "请先返回火星车"
-                : "请经过居住舱中转"
-            : k === "depot" &&
-                (s.oxygen <= (2 * minutes) / 10 || s.water <= minutes / 300)
-              ? "储备不足以抵达补给点"
-              : "";
+      : k === "canyon" && !has(s, "fix")
+        ? "先在寻踪页交叉定位"
+        : canyon && (s.site === "comms" || k === "comms") && !has(s, "relay")
+          ? "需点亮峡谷引航灯"
+          : !known(s, k)
+            ? "坐标未确认 · 查阅交接日志"
+            : !has(s, "suit")
+              ? "请先在居住舱气闸穿戴宇航服"
+              : !edge && canyon
+                ? "经阵列或补给点中转"
+                : !edge
+                  ? k === "depot"
+                    ? "需从火星车出发"
+                    : s.site === "depot"
+                      ? "请先返回火星车"
+                      : "请经过居住舱中转"
+                  : k === "depot" &&
+                      (s.oxygen <= (2 * minutes) / 10 ||
+                        s.water <= minutes / 300)
+                    ? "储备不足以抵达补给点"
+                    : "";
   return { minutes, reason };
 }
 export const actions: Record<string, [string, string, number]> =
   Object.fromEntries(
     devices.map(([id, ...rest]) => [id, rest as [string, string, number]]),
   );
-export function check(s: WorldState, id: string) {
+export function check(s: WorldState, id: string): string {
   if (s.end === "C") return "任务已终止";
   if (id.startsWith("@")) return route(s, id.slice(1) as Site).reason;
   if (/^(turn\/[01235678]|reset\/0)$/.test(id))
@@ -151,9 +166,19 @@ export function check(s: WorldState, id: string) {
     return s.site === "comms" && has(s, "align") && !has(s, "tune")
       ? ""
       : "接收器不可用";
+  if (id.startsWith("plot/"))
+    return has(s, "fix") ? "坐标已记录" : locate(s.history, id.slice(5));
+  if (id.startsWith("knock/"))
+    return check(s, "relay") || (id === "knock/..-.." ? "" : "信标没有回应");
   const item = actions[id];
   if (!item || !["any", s.site].includes(item[0])) return "当前位置无法操作";
   if (has(s, id)) return "已完成 · 可在日志重读";
+  if (id === "fix") return "请先进行交叉定位";
+  if (id === "relay" || id === "salvage") {
+    if (has(s, "relay") || has(s, "salvage")) return "电芯用途已锁定";
+    if (!has(s, "drone")) return "先查看探测器影像";
+  }
+  if (id === "discharge" && !has(s, "salvage")) return "未携带电芯";
   if (["full", "bridge"].includes(id)) {
     if (fixed(s)) return "已完成供电方案";
     if (!has(s, "inspect")) return "请先检查接头";
@@ -181,17 +206,23 @@ function transmit(s: WorldState, formal: boolean) {
   ink.variablesState.$("heard", has(s, "tape"));
   ink.variablesState.$("stable", has(s, "full"));
   ink.variablesState.$("formal", formal);
+  ink.variablesState.$("answered", has(s, "relay"));
+  ink.variablesState.$("took", has(s, "salvage"));
   ink.ChoosePathString("message");
   return ink.ContinueMaximally().trim();
 }
 export function act(state: WorldState, id: string) {
   const reason = check(state, id) || calibration(state, id, has(state, "full"));
   if (reason) throw Error(reason);
+  if (id === "relay") throw Error("请先输入回应节奏");
+  if (id.startsWith("plot/")) id = "fix";
+  if (id.startsWith("knock/")) id = "relay";
   if (id.includes("/")) return { ...state, ...adjusted(state, id) };
   const travel = id.startsWith("@"),
     to = id.slice(1) as Site;
   let s = structuredClone(state);
   const minutes = travel ? route(s, to).minutes : actions[id][2];
+  if (id === "discharge") s.energy = Math.min(100, s.energy + 24);
   if (id === "gen") s.generator = !s.generator;
   if (id === "eco") mark(s, id);
   if (id === "pack" || id === "cargo") {

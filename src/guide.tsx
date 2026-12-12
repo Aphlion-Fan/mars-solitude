@@ -20,6 +20,35 @@ export function guide(s: WorldState, scene: string) {
     why,
     tip,
   });
+  if (s.site === "canyon") {
+    if (!did("drone"))
+      return next(
+        "drone",
+        "调查失踪的探测器",
+        "镜头朝着谷口，最后一帧或许还在。",
+        "点左侧的白色探测器。",
+      );
+    if (!did("relay") && !did("salvage"))
+      return !did("tracks")
+        ? next(
+            "tracks",
+            "跟着靴印走",
+            "谁曾经到过这里？",
+            "检查沙地的鞋印，寻找回应信标的节奏。",
+          )
+        : next(
+            "relay",
+            "决定电芯的用途",
+            "信标能指路，电芯能在断电时救急。",
+            "点信标输入暗号，或拆走电芯留到断电时用。",
+          );
+    return next(
+      "map",
+      fixed(s) ? "前往通信站" : "返回太阳能阵列",
+      "峡谷里的工作结束了。",
+      "可从地图返回阵列。引航灯开启后可以直达通信站。",
+    );
+  }
   if (s.end)
     return next(
       "journal",
@@ -121,6 +150,13 @@ export function guide(s: WorldState, scene: string) {
       "从居住舱或太阳能阵列可直达东脊通信站。",
     );
   const job = !did("align") ? "align" : !did("tune") ? "tune" : "send";
+  if (check(s, job) && did("salvage") && !did("discharge"))
+    return next(
+      "bag",
+      "接入电芯",
+      "可以从背包给母线送电。",
+      "使用从石拱峡回收的便携电芯。",
+    );
   if (check(s, job))
     return next(
       "map",
@@ -214,6 +250,11 @@ export function Guide({
 export function itinerary(s: WorldState, k: Site) {
   if (!known(s, k)) return "尚无航迹";
   const items: Record<Site, [string, string][]> = {
+    canyon: [
+      ["drone", "影像"],
+      ["tracks", "靴印"],
+      [has(s, "salvage") ? "salvage" : "relay", "信标"],
+    ],
     hab: [
       ["log", "交接坐标"],
       ["pack", "应急包"],

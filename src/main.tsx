@@ -49,6 +49,8 @@ const archive: Record<string, string> = archiveText;
 import { Guide, guide, TravelNote } from "./guide";
 import { Switchboard, Tuner } from "./console";
 import { phaseFor } from "./instruments";
+import { Trail, Knock } from "./trail";
+import { fixes } from "./bearings";
 import scenes from "./scenes.json";
 
 type Scene = keyof typeof scenes;
@@ -58,6 +60,8 @@ const art = (id: string) =>
   document.getElementById("art-" + id)?.textContent ?? "./art/" + id + ".webp";
 const fmt = (v: number) => Number(v.toFixed(2));
 const labels: Record<string, string> = {
+  trail: "寻踪 · 第六个信号",
+  knock: "回应信标",
   board: "布设回路",
   tuner: "手动调频",
   freq: "频道旋钮",
@@ -195,10 +199,14 @@ function App() {
         } else open("pause");
       }
       const panel = (
-        { g: "guide", m: "map", j: "journal", i: "bag", h: "list" } as Record<
-          string,
-          string
-        >
+        {
+          t: "trail",
+          g: "guide",
+          m: "map",
+          j: "journal",
+          i: "bag",
+          h: "list",
+        } as Record<string, string>
       )[e.key.toLowerCase()];
       if (panel && !isDead) open(panel);
     };
@@ -229,6 +237,14 @@ function App() {
     setStack(next.end !== s.end ? ["end"] : []);
   }
   function choose(id: string) {
+    if (id.startsWith("plot/")) {
+      execute(id);
+      return;
+    }
+    if (id === "relay" && !check(s, id)) {
+      open("knock");
+      return;
+    }
     if (keys.includes(id)) {
       zoom(id as Scene);
       tell("");
@@ -246,7 +262,7 @@ function App() {
     if (
       id.startsWith("@") ||
       actions[id][2] ||
-      ["gen", "drink", "air"].includes(id)
+      ["gen", "drink", "air", "discharge"].includes(id)
     ) {
       plan(id);
       open(
@@ -305,6 +321,7 @@ function App() {
     rest: "一小时过去了。做了个关于下雨的梦。",
   };
   const choices: Record<string, string[]> = {
+    canyon: ["drone", "tracks", "relay", "salvage"],
     hab: ["terminal", "lock", "log", "pack"],
     solar: ["box", "tool", "panel"],
     rover: ["cab", "cell"],
@@ -385,6 +402,18 @@ function App() {
     </div>
   );
   function panel() {
+    if (page === "trail") return <Trail s={s} choose={choose} />;
+    if (page === "knock")
+      return (
+        <Knock
+          s={s}
+          sound={opt.sound}
+          signal={(cmd) => {
+            plan(cmd);
+            open("confirm");
+          }}
+        />
+      );
     if (page === "guide")
       return (
         <Guide
@@ -447,6 +476,7 @@ function App() {
             点击场景内的圆点，或使用底部行动栏。Tab 切换焦点，Enter 确认。Esc
             逐层返回或暂停。
           </p>
+          <p>点击「寻踪」或按 T 追查未知信号。任意两条方位记录就够了。</p>
           <p>G 任务指引　M 地图　J 日志　I 背包　H 热点列表</p>
           <p>
             阅读不耗时。每十分钟耗氧 1，户外耗 2。制氧机耗电 1，仅在舱内补氧
@@ -536,6 +566,7 @@ function App() {
             水瓶 × {s.bottles}　 /　氧气罐 × {s.tanks}
           </p>
           <div className="list">
+            {done("salvage") && !done("discharge") && action("discharge")}
             {action("air")}
             {action("drink")}
             {action("wait")}
@@ -591,7 +622,7 @@ function App() {
             {move
               ? "前往" +
                 sites[n.site === s.site ? (pending.slice(1) as Site) : n.site]
-              : actions[pending][1]}
+              : actions[pending.startsWith("knock/") ? "relay" : pending][1]}
             　·　{n.time - s.time} 分钟
           </h3>
           <p>
@@ -618,6 +649,14 @@ function App() {
               {pending === "full"
                 ? "消耗一枚连接器，晴天输出 4。"
                 : "晴天输出降至 3。"}
+            </p>
+          )}
+          {pending.startsWith("knock/") && (
+            <p>电芯将留在信标里。解锁通往通信站的小径，无法再取走电芯。</p>
+          )}
+          {pending === "salvage" && (
+            <p>
+              取走电芯将永久关闭引航灯。背包可随时补电 24，去通信站需绕经阵列。
             </p>
           )}
           {["send", "voice"].includes(pending) && (
@@ -688,6 +727,11 @@ function App() {
     return <p>{tips[page]}</p>;
   }
   const status: Record<string, string> = {
+    canyon: done("relay")
+      ? "引航灯开启"
+      : done("salvage")
+        ? "电芯已取"
+        : "信标待机",
     box: fixed(s) ? "线路接通" : "断路",
     radio: s.end ? "已发报" : done("tune") ? "08 锁定" : "离线",
     cab: done("part") ? "已取件" : "备件 × 1",
@@ -858,6 +902,19 @@ function App() {
               </span>
             )}
           </button>
+          {!done("fix") && (
+            <button className="trailBadge" onClick={() => open("trail")}>
+              <Radio />
+              寻踪　{fixes(s.history).length}/4{" "}
+              <small>
+                {fixes(s.history).length >= 2
+                  ? "可以定位"
+                  : fixes(s.history).length
+                    ? "收到方位"
+                    : "未知脉冲"}
+              </small>
+            </button>
+          )}
           <div className="dock">
             <div className="story">
               <div className="eyebrow">
