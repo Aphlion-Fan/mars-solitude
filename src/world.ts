@@ -1,0 +1,225 @@
+import { Story } from "inkjs";
+import script from "./story.ink.json";
+import events from "./events.json";
+import devices from "./devices.json";
+
+export const sites = {
+  hab: "居住舱",
+  solar: "太阳能阵列",
+  rover: "火星车",
+  comms: "通信站",
+  depot: "补给点",
+};
+export type Site = keyof typeof sites;
+export const roads: [Site, Site, number][] = [
+  ["hab", "solar", 20],
+  ["hab", "rover", 10],
+  ["hab", "comms", 40],
+  ["rover", "depot", 50],
+  ["solar", "comms", 30],
+];
+export type WorldState = {
+  schemaVersion: 1;
+  site: Site;
+  time: number;
+  oxygen: number;
+  energy: number;
+  water: number;
+  generator: boolean;
+  bottles: number;
+  tanks: number;
+  history: string[];
+  stamps: Record<string, number>;
+  letter: string;
+  end: "" | "A" | "B" | "C";
+};
+export function initial(): WorldState {
+  return {
+    schemaVersion: 1,
+    site: "hab",
+    time: 872,
+    oxygen: 78,
+    energy: 24,
+    water: 12.6,
+    generator: true,
+    bottles: 0,
+    tanks: 0,
+    history: ["start"],
+    stamps: { start: 872 },
+    letter: "",
+    end: "",
+  };
+}
+export const has = (s: WorldState, id: string) => s.history.includes(id);
+export const fixed = (s: WorldState) => has(s, "full") || has(s, "bridge");
+export const dust = (t: number) => t % 1480 >= 1020 && t % 1480 < 1140;
+export const day = (t: number) => t % 1480 >= 360 && t % 1480 < 1080;
+export const supply = (s: WorldState) =>
+  !fixed(s) || !day(s.time) ? 0 : dust(s.time) ? 1 : has(s, "full") ? 4 : 3;
+export const base = (s: WorldState) => (has(s, "eco") ? 0.5 : 1);
+export const pad = (n: number) => String(n).padStart(2, "0");
+export const clock = (t: number) =>
+  "SOL " +
+  String(17 + Math.floor(t / 1480)).padStart(3, "0") +
+  "  " +
+  pad(Math.floor((t % 1480) / 60)) +
+  ":" +
+  pad((t % 1480) % 60);
+export const record = (id: string) => events.find((e) => e[0] === id)!;
+function mark(s: WorldState, id: string) {
+  if (!has(s, id)) {
+    s.history.push(id);
+    s.stamps[id] = s.time;
+  }
+}
+export function advanceTime(
+  state: WorldState,
+  minutes: number,
+  outdoor = state.site !== "hab",
+) {
+  const s = structuredClone(state);
+  for (let m = 0; m < minutes && !s.end.match(/C/); m++) {
+    s.time++;
+    s.water = Math.max(0, Math.round(s.water * 300 - 1) / 300);
+    if ((s.time - 872) % 10 === 0) {
+      s.energy = Math.max(
+        0,
+        Math.min(100, s.energy + supply(s) - base(s) - Number(s.generator)),
+      );
+      if (!s.energy) s.generator = false;
+      s.oxygen = Math.max(
+        0,
+        Math.min(
+          100,
+          s.oxygen - (outdoor ? 2 : 1) + (!outdoor && s.generator ? 2 : 0),
+        ),
+      );
+    }
+    if (!s.water || !s.oxygen) {
+      s.end = "C";
+      mark(s, "C");
+      break;
+    }
+    if (dust(s.time)) mark(s, "storm");
+    if (!day(s.time)) mark(s, "dusk");
+  }
+  return s;
+}
+export const known = (s: WorldState, k: Site) =>
+  k === "comms"
+    ? ["log", "plan", "inspect"].some((i) => has(s, i))
+    : k === "depot"
+      ? has(s, "drive") || has(s, "log")
+      : true;
+export function route(s: WorldState, k: Site) {
+  const edge = roads.find(
+    ([a, b]) => (a === s.site && b === k) || (a === k && b === s.site),
+  );
+  const minutes = edge ? edge[2] + (dust(s.time) ? 10 : 0) : 0;
+  const reason =
+    k === s.site
+      ? "当前位置"
+      : !known(s, k)
+        ? "坐标未确认 · 查阅交接日志"
+        : !has(s, "suit")
+          ? "请先在居住舱气闸穿戴宇航服"
+          : !edge
+            ? k === "depot"
+              ? "需从火星车出发"
+              : s.site === "depot"
+                ? "请先返回火星车"
+                : "请经过居住舱中转"
+            : k === "depot" &&
+                (s.oxygen <= (2 * minutes) / 10 || s.water <= minutes / 300)
+              ? "储备不足以抵达补给点"
+              : "";
+  return { minutes, reason };
+}
+export const actions: Record<string, [string, string, number]> =
+  Object.fromEntries(
+    devices.map(([id, ...rest]) => [id, rest as [string, string, number]]),
+  );
+export function check(s: WorldState, id: string) {
+  if (s.end === "C") return "任务已终止";
+  if (id.startsWith("@")) return route(s, id.slice(1) as Site).reason;
+  const item = actions[id];
+  if (!item || !["any", s.site].includes(item[0])) return "当前位置无法操作";
+  if (has(s, id)) return "已完成 · 可在日志重读";
+  if (["full", "bridge"].includes(id)) {
+    if (fixed(s)) return "已完成供电方案";
+    if (!has(s, "inspect")) return "请先检查接头";
+    if (id === "full" && !has(s, "part")) return "缺少连接器 · 火星车储物柜";
+  }
+  if (id === "gen" && !s.energy) return "需要电力";
+  if (id === "drink" && (!s.bottles || s.water >= 20))
+    return "需要水瓶和可用容量";
+  if (id === "air" && (!s.tanks || s.oxygen >= 100))
+    return "需要氧气罐和可用容量";
+  if (["align", "tune", "local", "send", "voice"].includes(id)) {
+    if (s.end) return "上行已完成";
+    if (!fixed(s)) return "先恢复太阳能供电";
+    if (!s.energy) return "无电 · 等待日照或接入电池";
+    if (id !== "align" && !has(s, "align")) return "请先对准天线";
+    if (["send", "voice"].includes(id) && !has(s, "tune"))
+      return "请先锁定远程频道";
+    if (id === "local" && has(s, "tune")) return "已锁定远程频道";
+    if (!advanceTime(s, item[2]).energy) return "电力不足 · 可转接火星车电池";
+  }
+  return "";
+}
+function transmit(s: WorldState, formal: boolean) {
+  const ink = new Story(script);
+  ink.variablesState.$("heard", has(s, "tape"));
+  ink.variablesState.$("stable", has(s, "full"));
+  ink.variablesState.$("formal", formal);
+  ink.ChoosePathString("message");
+  return ink.ContinueMaximally().trim();
+}
+export function act(state: WorldState, id: string) {
+  const reason = check(state, id);
+  if (reason) throw Error(reason);
+  const travel = id.startsWith("@"),
+    to = id.slice(1) as Site;
+  let s = structuredClone(state);
+  const minutes = travel ? route(s, to).minutes : actions[id][2];
+  if (id === "gen") s.generator = !s.generator;
+  if (id === "eco") mark(s, id);
+  if (id === "pack" || id === "cargo") {
+    s.bottles += 2;
+    s.tanks++;
+  }
+  if (id === "air") {
+    s.tanks--;
+    s.oxygen = Math.min(100, s.oxygen + 30);
+  }
+  if (id === "drink") {
+    s.bottles--;
+    s.water = Math.min(20, s.water + 1);
+  }
+  if (id === "cell" || id === "spare")
+    s.energy = Math.min(100, s.energy + (id === "cell" ? 24 : 16));
+  s = advanceTime(s, minutes, travel || s.site !== "hab");
+  if (s.end === "C") return s;
+  if (travel) s.site = to;
+  if (id === "send" || id === "voice") {
+    s.letter = transmit(s, id === "send");
+    s.end = has(s, "full") ? "A" : "B";
+    mark(s, s.end);
+  } else {
+    const key = travel ? to : id;
+    if (record(key)) mark(s, key);
+  }
+  return s;
+}
+export function objective(s: WorldState) {
+  if (s.end) return "首章结束 · 自由探索";
+  if (!has(s, "diag") && !has(s, "inspect")) return "诊断供电故障";
+  if (!has(s, "suit")) return "前往气闸穿戴宇航服";
+  if (!fixed(s)) return "修复太阳能接线箱";
+  if (s.site !== "comms") return "前往通信站";
+  return !has(s, "align")
+    ? "对准深空天线"
+    : !has(s, "tune")
+      ? "锁定远程频道"
+      : "发送生还信号";
+}

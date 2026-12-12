@@ -1,0 +1,41 @@
+{
+  "name": "mars-solitude",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "dev": "vite",
+    "build": "tsc && vite build --base=./",
+    "e2e": "npm run build && playwright test",
+    "ink": "inkjs-compiler src/story.ink"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aphlion-Fan/mars-solitude.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Aphlion-Fan/mars-solitude/issues"
+  },
+  "homepage": "https://github.com/Aphlion-Fan/mars-solitude#readme",
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "inkjs": "^2.4.0",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

@@ -1,0 +1,8 @@
+[
+["diag","hab","诊断母线",0],["plan","hab","查阅接线图",0],["eco","hab","关闭非必要负载",10],["log","hab","读取交接日志",0],["pack","hab","取出应急包",0],["suit","hab","穿戴宇航服",0],["gen","hab","切换制氧机",0],["rest","hab","舱内休息",60],
+["drive","rover","下载航迹",0],["part","rover","取备用连接器",0],["cell","rover","转接电池",10],
+["inspect","solar","检查接头",0],["tool","solar","翻查检修盒",0],["full","solar","重接主路",20],["bridge","solar","旁路供电",10],
+["note","comms","阅读维护记录",0],["align","comms","天线转向深空",10],["local","comms","03 · 近距",10],["tune","comms","08 · 远程",10],["send","comms","发送任务报告",10],["voice","comms","发送私人留言",10],
+["cargo","depot","取走物资",0],["tape","depot","播放行车录音",0],["spare","depot","接入应急电源",10],
+["drink","any","饮水 +1 L",0],["air","any","补氧 +30",0],["wait","any","原地等待",30]
+]
