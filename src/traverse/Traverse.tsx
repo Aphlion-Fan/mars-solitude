@@ -394,7 +394,7 @@ export function Traverse({
     </button>
   );
   return (
-    <div className="field eg">
+    <div className={"field eg" + (inside ? " egInside" : "")}>
       <canvas
         ref={cv}
         onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
@@ -448,6 +448,12 @@ export function Traverse({
           <div className="egBearing">
             <ArrowUp style={{ transform: "rotate(" + direction + "rad)" }} />
             {goal}　{Math.round(range(s, g))} m
+            <div
+              className="egScale"
+              style={{ backgroundPositionX: -p.yaw * 96 + "px" }}
+            >
+              <b>{(Math.round((p.yaw * 180) / Math.PI) + 360) % 360}°</b>
+            </div>
           </div>
           <button
             className="egRadar"
@@ -465,14 +471,19 @@ export function Traverse({
                 </>
               ) : (
                 <>
-                  <CarFront />
-                  {Math.round(Math.abs(s.car.v) * 3.6)} km/h
+                  <b>{Math.round(Math.abs(s.car.v) * 3.6)}</b> km/h
+                  <i
+                    className="egMeter"
+                    style={{ width: (Math.abs(s.car.v) / 19) * 100 + "%" }}
+                  />
                 </>
               )}
             </span>
             <section>
               {s.ttl > 0 && <p>{s.notice}</p>}
-              <button onClick={interact}>E　{prompt(s)}</button>
+              <button onClick={interact}>
+                <kbd>E</kbd> {prompt(s)}
+              </button>
               <small>
                 {inside
                   ? "WASD 移动 · 拖动或 ← → 转身 · R 面向出口"
@@ -481,7 +492,9 @@ export function Traverse({
                     : "WASD 驾驶 · 空格刹车 · C 视角 · R 对准航点"}
               </small>
             </section>
-            <span>{s.found.length} / 8　发现</span>
+            <span>
+              <b>{String(s.found.length).padStart(2, "0")}</b> / 08　发现
+            </span>
           </div>
         </>
       )}

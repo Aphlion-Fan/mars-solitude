@@ -1,3 +1,4 @@
+import { sediment, weathered } from "./surface";
 import { outpost } from "../traverse/base";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -19,23 +20,6 @@ function random(seed: number) {
     return seed / 4294967296;
   };
 }
-// Small repeating grains are layered over large-scale per-vertex sediment bands.
-function regolith() {
-  const r = random(788),
-    size = 256,
-    data = new Uint8Array(size * size * 4);
-  for (let i = 0; i < size * size; i++) {
-    const v = 195 + r() * 60 - (r() < 0.035 ? 85 : 0);
-    data.set([v, v, v, 255], i * 4);
-  }
-  const tex = new T.DataTexture(data, size, size);
-  tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  tex.generateMipmaps = true;
-  tex.minFilter = T.LinearMipmapLinearFilter;
-  tex.magFilter = T.LinearFilter;
-  tex.needsUpdate = true;
-  return tex;
-}
 export function world(
   ridge: boolean,
   night: boolean,
@@ -45,33 +29,33 @@ export function world(
 ) {
   const scene = new T.Scene(),
     rand = random(940);
-  const horizon = night ? 0x836970 : dust ? 0xd98b55 : 0xf7c699;
-  scene.fog = new T.FogExp2(horizon, dust ? 0.009 : ridge ? 0.006 : 0.0047);
+  const horizon = night ? 0x836970 : dust ? 0xd98b55 : 0xe1b28a;
+  scene.fog = new T.FogExp2(horizon, dust ? 0.009 : ridge ? 0.0054 : 0.00395);
   const dome = new T.Mesh(
     new T.SphereGeometry(780, 40, 24),
     new T.ShaderMaterial({
       side: T.BackSide,
       depthWrite: false,
       uniforms: {
-        zenith: { value: new T.Color(night ? 0x141724 : 0x9b6159) },
+        zenith: { value: new T.Color(night ? 0x141724 : 0x473f44) },
         edge: { value: new T.Color(horizon) },
         light: { value: night ? 0 : 1 },
       },
       vertexShader:
         "varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
       fragmentShader: `varying vec3 ray;uniform vec3 zenith,edge;uniform float light;
- void main(){vec3 d=normalize(ray);float s=max(0.,dot(d,normalize(vec3(.54,.32,-1.))));
- vec3 col=mix(edge,zenith,pow(max(0.,d.y),.62));
- col+=light*vec3(1.,.83,.58)*(.44*pow(s,16.)+.45*pow(s,230.)+1.1*smoothstep(.99944,.99955,s));
+ void main(){vec3 d=normalize(ray);float s=max(0.,dot(d,normalize(vec3(.38,.185,-1.))));
+ vec3 col=mix(edge,zenith,pow(max(0.,d.y),.39));
+ col+=light*vec3(1.,.83,.58)*(.32*pow(s,14.)+.48*pow(s,210.)+1.1*smoothstep(.9998,.99987,s));
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
  }`,
     }),
   );
   scene.add(dome);
-  const sun = new T.DirectionalLight(0xffe5c2, night ? 0.62 : 2.55);
+  const sun = new T.DirectionalLight(0xffdfbc, night ? 0.62 : 3.16);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(lite ? 256 : 1024, lite ? 256 : 1024);
+  sun.shadow.mapSize.set(lite ? 512 : 2048, lite ? 512 : 2048);
   Object.assign(sun.shadow.camera, {
     left: -19,
     right: 19,
@@ -87,17 +71,14 @@ export function world(
     sun,
     sun.target,
     new T.HemisphereLight(
-      night ? 0xbecfff : 0xffeddb,
-      0xae6652,
-      night ? 1.15 : 1.54,
+      night ? 0xbecfff : 0xc1d1ea,
+      0x845d51,
+      night ? 1.03 : 1.32,
     ),
   );
-  const map = regolith();
-  const stone = new T.MeshLambertMaterial({
-    vertexColors: true,
-    map,
-    side: T.DoubleSide,
-  });
+  const map = sediment();
+  if (lite) map.anisotropy = 1;
+  const stone = weathered(map);
   const batch: T.BufferGeometry[] = [];
   // Weathered sandstone with stepped strata and independently fractured silhouettes.
   function mesa(
@@ -108,12 +89,12 @@ export function world(
     h: number,
     shade: number,
   ) {
-    const n = lite ? 7 : 11,
+    const n = lite ? 9 : 19,
       verts: number[] = [],
       cols: number[] = [],
       uv: number[] = [],
       faces: number[] = [];
-    const edge = Array.from({ length: n }, () => 0.83 + rand() * 0.32);
+    const edge = Array.from({ length: n }, () => 0.73 + rand() * 0.48);
     const rings = [
       [0, 1.4],
       [0.33, 1],
@@ -129,10 +110,26 @@ export function world(
     for (const [j, [dy, w]] of rings.entries()) {
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2,
-          rad = r * w * edge[i] * (0.96 + rand() * 0.08);
+          rad =
+            r *
+            w *
+            (r > 8 ? 1.18 - 0.48 * dy : 1.12 - 0.28 * dy) *
+            edge[i] *
+            (0.92 + rand() * 0.16);
         const px = cos(a) * rad,
           pz = sin(a) * rad;
-        verts.push(x + px, y + h * dy, z + pz);
+        verts.push(
+          x + px,
+          y +
+            h *
+              dy *
+              (w === 0
+                ? 1
+                : 1 +
+                  (0.35 + 0.18 * sin(x)) * (edge[i] - 1) +
+                  0.08 * cos(a * 3 + z)),
+          z + pz,
+        );
         const col = base
           .clone()
           .multiplyScalar(
@@ -171,17 +168,30 @@ export function world(
       -18,
       z,
       15 + rand() * 52,
-      ridge ? 18 + rand() ** 2 * 44 : 23 + rand() ** 2 * 89,
-      0xaf6041,
+      ridge ? 18 + rand() ** 2 * 44 : 23 + rand() ** 2 * 69,
+      0x945c47,
     );
   }
   if (!ridge) {
     for (let i = 0; i < 40; i++) {
       const x = (i % 2 ? -1 : 1) * (157 + rand() * 25);
-      mesa(x, -5, -i * 11 + 60, 8 + rand() * 20, 11 + rand() * 30, 0xb15d38);
+      mesa(x, -5, -i * 11 + 60, 8 + rand() * 20, 11 + rand() * 30, 0x995e46);
     }
     for (const [x, z, r] of hazards)
       mesa(x, terrain(x, z) - 1, -z, r * 0.84, r * 0.82 + 1, 0x8c4934);
+    // Longer escarpment beyond the basin, with distinct ridgeline frequencies.
+    for (let i = 0; i < 68; i += lite ? 2 : 1) {
+      const a = i * 0.093,
+        r = 270 + rand() * 43;
+      mesa(
+        Math.sin(a) * r,
+        -15,
+        -148 + Math.cos(a) * r,
+        36 + rand() * 27,
+        34 + rand() * 26 + 21 * Math.cos(a * 7) + 9 * Math.sin(a * 23),
+        0x77463c,
+      );
+    }
     const ground = new T.PlaneGeometry(
       460,
       550,
@@ -198,7 +208,12 @@ export function world(
         h = terrain(x, z);
       pos.setY(i, Math.min(10, h));
       const v = 0.74 + 0.17 * sin(x * 0.14 + cos(z * 0.05) * 2) + rand() * 0.15;
-      const col = new T.Color(0xd6814c).multiplyScalar(v);
+      const cover = hazards.reduce(
+        (f, p) =>
+          Math.min(f, Math.max(0.36, (dist(x, z, p) / p[2] - 0.67) * 1.85)),
+        1,
+      );
+      const col = new T.Color(0xb77756).multiplyScalar(v * cover);
       colors.push(col.r, col.g, col.b);
       ground.attributes.uv.setXY(i, x * 0.22, z * 0.22);
     }
@@ -233,7 +248,7 @@ export function world(
           new T.MeshBasicMaterial({
             color: 0x733e28,
             transparent: true,
-            opacity: 0.32,
+            opacity: 0.19,
             side: T.DoubleSide,
           }),
         ),
@@ -296,10 +311,28 @@ export function world(
       for (let i = 0; i < b - a; i += 1.25)
         mesa(a + i + 0.4, h - 8, 1.36, 0.66, 7.3 - rand() * 2.8, 0x90462a);
     }
+  // Lateral scree and fractured blocks break up the lip of each outcrop.
+  if (!ridge)
+    for (const [x, z, r] of hazards) {
+      for (let i = 0; i < 16; i++) {
+        const a = i * 2.4,
+          d = r * (0.55 + 0.49 * rand()),
+          u = x + d * sin(a),
+          v = z + d * cos(a);
+        mesa(
+          u,
+          terrain(u, v) - 0.32,
+          -v,
+          r * (0.07 + 0.19 * rand()),
+          0.55 + r * (0.08 + rand() * 0.33),
+          0x8e5139,
+        );
+      }
+    }
   const cliffs = new T.Mesh(mergeGeometries(batch), stone);
   cliffs.castShadow = cliffs.receiveShadow = true;
   scene.add(cliffs);
-  const n = ridge ? (lite ? 160 : 600) : lite ? 840 : 3900,
+  const n = ridge ? (lite ? 160 : 600) : lite ? 2000 : 12800,
     rocks = new T.InstancedMesh(
       lite ? new T.OctahedronGeometry(1) : new T.DodecahedronGeometry(1),
       new T.MeshLambertMaterial(),
@@ -310,7 +343,7 @@ export function world(
     let x = rand() * 288 - 144,
       z = rand() * 424 - 58,
       y = terrain(x, z);
-    let size = 0.06 + rand() ** 5 * 0.65;
+    let size = 0.04 + rand() ** 7 * 0.57;
     if (ridge) {
       const [a, b, h] = ledges[i % ledges.length];
       x = a + rand() * (b - a);
@@ -325,7 +358,7 @@ export function world(
     rocks.setMatrixAt(i, temp.matrix);
     rocks.setColorAt(
       i,
-      new T.Color(0x914931).multiplyScalar(0.31 + rand() * 0.9),
+      new T.Color(0x734638).multiplyScalar(0.38 + rand() * 1.08),
     );
   }
   rocks.castShadow = !lite;
@@ -447,10 +480,7 @@ export function world(
     m.geometry.dispose();
     if (!Array.isArray(m.material)) m.material.dispose();
   });
-  const buildings = new T.Mesh(
-    mergeGeometries(pieces),
-    new T.MeshLambertMaterial({ vertexColors: true }),
-  );
+  const buildings = new T.Mesh(mergeGeometries(pieces), weathered(map, true));
   buildings.receiveShadow = buildings.castShadow = true;
   scene.add(buildings);
   return {
@@ -458,7 +488,8 @@ export function world(
     beacons,
     samples,
     light: (x: number, y: number, z: number) => {
-      sun.position.set(x + 25, y + 32, z - 17);
+      dome.position.set(x, y, z);
+      sun.position.set(x + 19, y + 19, z - 36);
       sun.target.position.set(x, y, z);
     },
   };

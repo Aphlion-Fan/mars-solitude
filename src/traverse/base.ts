@@ -6,7 +6,7 @@ const ivory = 0xded6c8,
   steel = 0x414049,
   black = 0x21252d,
   gold = 0xf87121,
-  mint = 0x72ffe2;
+  mint = 0x96ded3;
 function sign(
   g: T.Object3D,
   x: number,
@@ -151,7 +151,7 @@ export function outpost(scene: T.Scene) {
   for (const x of [-7, 7])
     for (const z of [-6, 6]) {
       rod(scene, steel, x, terrain(x, z) + 1, -z, 0.13, 3);
-      glow(scene, mint, x, terrain(x, z) + 2.5, -z, 0.38, 1.9, 0.38);
+      glow(scene, mint, x, terrain(x, z) + 2.5, -z, 0.16, 0.72, 0.16);
     }
   const solar = mount(scene, 53, terrain(53, 128), -128);
   for (const x of [-5, 0, 5]) {
@@ -188,7 +188,7 @@ export function outpost(scene: T.Scene) {
           side * 6;
       const h = terrain(x, z);
       rod(scene, black, x, h + 0.6, -z, 0.08, 1.4, 6);
-      glow(scene, mint, x, h + 1.39, -z, 0.16, 0.46, 0.16);
+      glow(scene, mint, x, h + 1.39, -z, 0.105, 0.28, 0.105);
     }
 }
 export function interactive(scene: T.Scene) {

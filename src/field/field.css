@@ -441,3 +441,32 @@
     gap: 0.1em;
   }
 }
+.field canvas {
+  filter: contrast(1.055) saturate(0.91);
+}
+.field:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 48%,
+    #0a09082b 84%,
+    #0c0c1261
+  );
+}
+.fieldTop button,
+.pad button,
+.waypoint,
+.speed,
+.tip,
+.radar,
+.brief {
+  border-radius: 1px;
+  border-color: #fff3d942;
+  background-color: #11161ac9;
+}
+.brief {
+  background-color: #151617f5;
+}

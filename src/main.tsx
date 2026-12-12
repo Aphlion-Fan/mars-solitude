@@ -944,7 +944,7 @@ function App() {
           </section>
           <footer>
             <span>
-              <i /> HAB-07　 /　 SOL 017　 ·　 V0.5
+              <i /> HAB-07　 /　 SOL 017　 ·　 V0.5.1
             </span>
             <span>14.32° N　 175.48° E　　+　　MARS</span>
           </footer>

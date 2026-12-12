@@ -282,3 +282,147 @@
   font-size: 0.89em;
   pointer-events: none;
 }
+
+/* Vehicle optics and helmet readouts */
+.egTop {
+  padding-top: 2.1em;
+  background: linear-gradient(#0b1015bd, transparent);
+}
+.egTop small {
+  font: 600 0.95em var(--mono);
+  letter-spacing: 0.2em;
+  color: #ffd0a8;
+}
+.egTask {
+  background: linear-gradient(90deg, #15181ad9, transparent);
+  border-left: 2px solid #e7a36b;
+  text-shadow: 0 1px 3px black;
+  padding-right: 2.5em;
+}
+.egBearing,
+.egTop button,
+.egRadar,
+.egBottom button,
+.egCard,
+.egBottom p {
+  border-radius: 1px;
+}
+.egBearing {
+  border: none;
+  color: #fff5e3;
+  background: transparent;
+  text-shadow: 0 1px 5px black;
+  font-size: 0.94em;
+  top: 3.6%;
+  white-space: nowrap;
+}
+.egBearing svg {
+  color: #ffc281;
+  filter: drop-shadow(0 1px 3px #342719);
+}
+.egScale {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 20vw;
+  height: 8px;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(
+    90deg,
+    #ffffff99 0 1px,
+    transparent 1px 14px
+  );
+  text-align: center;
+}
+.egScale b {
+  position: relative;
+  top: -5px;
+  font: 600 1.05em var(--mono);
+  padding: 1px 6px;
+  background: #14171ad6;
+  color: #ffc48f;
+}
+.egTop button {
+  background: #10151a75;
+  font-size: 0.9em;
+  border-color: #eee6db59;
+}
+.egRadar {
+  width: min(11vw, 17vh);
+  border-color: #ebe3d688;
+  background: #10151c85;
+}
+.egChart {
+  background: #10171c9e;
+}
+.egBottom {
+  background: linear-gradient(transparent, #0b0d10ad);
+  padding-top: 7em;
+}
+.egBottom span {
+  position: relative;
+  border: none;
+  border-bottom: 2px solid #d9d1c85c;
+  border-radius: 0;
+  background: transparent;
+  min-width: 9em;
+  justify-content: flex-start;
+  align-items: baseline;
+  padding: 0.24em 0.2em;
+  gap: 0.5em;
+  color: #e2dcd5;
+}
+.egBottom span b {
+  font: 600 2.65em/1 var(--mono);
+  color: #fffaf1;
+}
+.egMeter {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  height: 3px;
+  background: #ffb477;
+}
+.egBottom button {
+  font-weight: 500;
+  color: #fff5ea;
+  border: none;
+  border-bottom: 1px solid #d39664b3;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #161617db 20% 80%,
+    transparent
+  );
+  padding: 0.47em 1.3em;
+  min-width: 12em;
+  text-shadow: 0 1px 3px #17110c;
+}
+.egBottom button:hover {
+  background: #17191de8;
+  color: #ffc385;
+}
+.egBottom kbd {
+  font: 600 1.12em var(--mono);
+  padding: 0 0.38em;
+  background: #f8e1be;
+  color: #201912;
+  border-radius: 2px;
+  text-shadow: none;
+}
+.egInside .egDot {
+  box-shadow:
+    0 0 0 4px #fff3,
+    0 0 8px black;
+}
+@media (max-width: 790px) {
+  .egBearing {
+    top: 20%;
+  }
+  .egTask {
+    top: 6.7em;
+  }
+  .egScale {
+    display: none;
+  }
+}

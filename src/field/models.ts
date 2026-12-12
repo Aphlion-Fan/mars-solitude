@@ -98,6 +98,7 @@ export function glow(
 export function rover(parent: T.Object3D) {
   const root = mount(parent),
     frame = mount(root);
+  const stops = [];
   const wheels: T.Group[] = [],
     forks: T.Group[] = [];
   block(frame, rubber, 0, 0.9, 0, 2.2, 0.46, 4.65, 0.15);
@@ -127,7 +128,39 @@ export function rover(parent: T.Object3D) {
         0.02,
       );
     block(frame, orange, side * 0.78, 1.83, 2.59, 0.42, 0.15, 0.04);
-    glow(frame, 0xff4125, side * 0.78, 1.53, 2.6, 0.29, 0.092, 0.04);
+    stops.push(
+      glow(frame, 0xff4125, side * 0.78, 1.53, 2.6, 0.35, 0.088, 0.04),
+    );
+    block(frame, rubber, side * 0.99, 2.36, 1.28, 0.085, 0.88, 1.76);
+    for (const z of [0.74, 1.8])
+      rod(frame, steel, side * 1.04, 2.84, z, 0.037, 0.34);
+    rod(frame, steel, side * 1.04, 3, 1.27, 0.04, 1.46).rotation.x =
+      Math.PI / 2;
+    block(frame, steel, side * 0.48, 2.82, 1.52, 0.76, 0.21, 1.02, 0.04);
+    for (let i = 0; i < 6; i++)
+      block(
+        frame,
+        rubber,
+        side * 0.48,
+        2.93,
+        1.16 + i * 0.14,
+        0.62,
+        0.024,
+        0.055,
+      );
+    block(frame, rubber, side * 1.27, 1.41, 1.66, 0.64, 0.067, 1.26);
+    for (let j = 0; j < 3; j++)
+      block(
+        frame,
+        steel,
+        side * 1.18,
+        1.08,
+        2.13,
+        0.054,
+        0.58,
+        0.045,
+      ).rotation.z = 0.45 * side * (j - 1);
+
     glow(frame, 0xffefd2, side * 0.77, 1.42, -2.35, 0.37, 0.16, 0.12);
     for (const z of [-1.65, 0, 1.65]) {
       const fork = mount(root, side * 1.24, 0.64, z);
@@ -171,11 +204,33 @@ export function rover(parent: T.Object3D) {
   const dish = orb(frame, white, 0.7, 3.1, 1.36, 0.45, 0.095, 0.45);
   dish.rotation.x = 0.64;
   glow(frame, 0xffb844, 0, 2.85, -1.3, 0.4, 0.11, 0.17);
+  const stencil = document.createElement("canvas");
+  stencil.width = 256;
+  stencil.height = 64;
+  const ink = stencil.getContext("2d")!;
+  ink.fillStyle = "#29272a";
+  ink.fillRect(0, 0, 256, 64);
+  ink.fillStyle = "#f5ecdb";
+  ink.font = "bold 42px monospace";
+  ink.fillText("MRV · 02", 25, 47);
+  const badge = new T.CanvasTexture(stencil);
+  badge.colorSpace = T.SRGBColorSpace;
+  const plate = new T.Mesh(
+    new T.PlaneGeometry(0.83, 0.208),
+    new T.MeshBasicMaterial({ map: badge }),
+  );
+  plate.position.set(0, 2.51, 2.59);
+  frame.add(plate);
+  for (const side of [-1, 1]) {
+    rod(frame, steel, side * 0.49, 1.95, 2.595, 0.031, 1.4);
+    for (const y of [1.33, 1.78, 2.44])
+      block(frame, rubber, side * 0.49, y, 2.6, 0.07, 0.063, 0.09);
+  }
   root.traverse((m) => {
     m.castShadow = true;
     m.receiveShadow = true;
   });
-  return { root, frame, wheels, forks };
+  return { root, frame, wheels, forks, stops };
 }
 export function astronaut(parent: T.Object3D) {
   const root = mount(parent),
