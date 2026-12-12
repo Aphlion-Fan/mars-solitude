@@ -76,7 +76,12 @@ export function recover(c: Car) {
   c.notice = 1.3;
   c.hint = "已返回最近的测站";
 }
-export function driveTick(c: Car, keys: Keys, dt: number) {
+export function driveTick(
+  c: Car,
+  keys: Keys,
+  dt: number,
+  obstacle?: (x: number, z: number) => boolean,
+) {
   if (c.done) return;
   c.elapsed += dt;
   c.notice = Math.max(0, c.notice - dt);
@@ -91,17 +96,18 @@ export function driveTick(c: Car, keys: Keys, dt: number) {
   c.yaw = wrap(c.yaw + c.steer * dt * 1.24 * clamp(c.v / 4, -1, 1));
   const x = c.x + dt * c.v * sin(c.yaw),
     z = c.z + dt * c.v * cos(c.yaw);
-  const hit =
-    hazards.some((h) => dist(x, z, h) < h[2] + 1.15) ||
-    stations.some(
-      ([sx, sz], i) =>
-        Math.hypot(Math.abs(x - sx) - (i === 4 ? 11 : 8), z - sz) < 2,
-    ) ||
-    [
-      [20, 322],
-      [-18, -17],
-      [-85, 143],
-    ].some(([a, b]) => Math.abs(x - a) < 7.5 && Math.abs(z - b) < 5);
+  const hit = obstacle
+    ? obstacle(x, z)
+    : hazards.some((h) => dist(x, z, h) < h[2] + 1.15) ||
+      stations.some(
+        ([sx, sz], i) =>
+          Math.hypot(Math.abs(x - sx) - (i === 4 ? 11 : 8), z - sz) < 2,
+      ) ||
+      [
+        [20, 322],
+        [-18, -17],
+        [-85, 143],
+      ].some(([a, b]) => Math.abs(x - a) < 7.5 && Math.abs(z - b) < 5);
 
   if (hit || Math.abs(x) > 132 || z > 352 || z < -45) {
     c.hint = hit
@@ -115,6 +121,7 @@ export function driveTick(c: Car, keys: Keys, dt: number) {
   c.x = x;
   c.z = z;
   c.roll += (dt * c.v) / 0.63;
+  if (obstacle) return;
   for (let i = 0; i < 4; i++) {
     if (c.found & (1 << i) || dist(x, z, stations[i]) > 7.7) continue;
     c.found |= 1 << i;

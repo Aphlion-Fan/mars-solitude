@@ -1,7 +1,8 @@
+import { Traverse } from "./traverse/Traverse";
 import { Briefing } from "./field/Briefing";
 import { Field } from "./field/Field";
 import type { Mode } from "./field/physics";
-import { CarFront, Mountain } from "lucide-react";
+import { CarFront, Mountain, Compass } from "lucide-react";
 import { Planner, Debrief } from "./routes";
 import { Optics } from "./optics-panel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -136,7 +137,7 @@ function Modal({
 function App() {
   const { ready, data, start, load, run, retry, error } = useGame();
   const s = data?.current ?? initial();
-  const [mode, changeMode] = useState<Mode | null>(null);
+  const [mode, changeMode] = useState<Mode | "egret" | null>(null);
   const [playing, play] = useState(false),
     [detail, zoom] = useState<Scene | null>(null);
   const [stack, setStack] = useState<string[]>([]),
@@ -223,7 +224,12 @@ function App() {
     return () => window.removeEventListener("keydown", handler);
   }, [mode, page, playing, detail, isDead]);
   function enter(fresh: boolean) {
-    if (fresh) start();
+    if (fresh) {
+      start();
+      try {
+        localStorage.removeItem("egret-v1-story");
+      } catch {}
+    }
     play(true);
     zoom(null);
     tell(!fresh && s.history.length > 1 ? "return" : "");
@@ -247,7 +253,7 @@ function App() {
     setStack(next.end !== s.end ? ["end"] : []);
   }
   function choose(id: string) {
-    if (id === "rally" || id === "ridge") {
+    if (id === "rally" || id === "ridge" || id === "egret") {
       setStack([]);
       changeMode(id);
       return;
@@ -312,7 +318,7 @@ function App() {
   };
   const tips: Record<string, string> = {
     lock: done("suit")
-      ? "气密检查完成。选择舱门或地图，确认目的地后出发。"
+      ? "气密检查完成。地图通往首章各站。选择「白鹭远征」可驾驶火星车前往北境，找回失联科考站的黑匣子。"
       : "先穿戴左侧的宇航服。离开气闸后，每十分钟消耗 2 单位氧气，制氧机无法为我补给。",
     box: fixed(s)
       ? "线路已锁定。可经地图前往通信站。"
@@ -347,7 +353,7 @@ function App() {
     rover: ["rally", "cab", "cell", "optics"],
     comms: ["align", "radio", "note", "ridge"],
     depot: ["cargo", "tape", "spare", "rally"],
-    lock: ["suit", "map"],
+    lock: done("suit") ? ["suit", "map", "egret"] : ["suit", "map"],
     cab: ["part", "drive", "rally"],
     box: ["inspect", "full", "bridge"],
     radio: done("tune") ? ["send", "voice"] : ["local", "tune"],
@@ -355,6 +361,7 @@ function App() {
   const names: Record<string, string> = {
     ridge: "东脊跑酷",
     rally: "驾驶火星车",
+    egret: "白鹭远征",
     optics: "回放山脊相机",
     lock: "进入气闸",
     box: "打开接线箱",
@@ -815,6 +822,20 @@ function App() {
     depot: done("cargo") ? "已清点" : "未开启",
     lock: done("suit") ? "舱门开启" : "已密封",
   };
+  if (mode === "egret")
+    return (
+      <Traverse
+        world={playing ? s : undefined}
+        sound={opt.sound}
+        motion={opt.motion}
+        leave={() => changeMode(null)}
+        commit={(cmd) => {
+          zoom(null);
+          execute(cmd);
+          changeMode(null);
+        }}
+      />
+    );
   if (mode)
     return (
       <Field
@@ -867,7 +888,8 @@ function App() {
                     <small>
                       场景载入中　·　{count} / {files.length}
                       <br />
-                      进入火星车后可自由驾驶；从阵列可跳过裂谷。两项训练均不会消耗存档里的资源。
+                      白鹭远征 · WASD 驾驶，空格停稳后按 E 下车。拖动观察，按 M
+                      标记探索目标。
                     </small>
                     <button className="secondary" onClick={() => open("help")}>
                       <BookOpen />
@@ -889,6 +911,14 @@ function App() {
                   onClick={() => (data ? open("new") : enter(true))}
                 >
                   新游戏 <ArrowRight />
+                </button>
+                <button
+                  className="secondary egOpen"
+                  onClick={() => changeMode("egret")}
+                >
+                  <Compass />
+                  白鹭远征<small>开放探索 · 3D</small>
+                  <ArrowRight />
                 </button>
                 <div className="practice">
                   <button onClick={() => changeMode("rally")}>
@@ -914,7 +944,7 @@ function App() {
           </section>
           <footer>
             <span>
-              <i /> HAB-07　 /　 SOL 017　 ·　 V0.4
+              <i /> HAB-07　 /　 SOL 017　 ·　 V0.5
             </span>
             <span>14.32° N　 175.48° E　　+　　MARS</span>
           </footer>
@@ -1076,7 +1106,9 @@ function App() {
                   <button
                     key={id}
                     className={
-                      id === "rally" || id === "ridge" ? "fieldEntry" : ""
+                      id === "rally" || id === "ridge" || id === "egret"
+                        ? "fieldEntry"
+                        : ""
                     }
                     onClick={() => choose(id)}
                   >

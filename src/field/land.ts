@@ -1,3 +1,4 @@
+import { outpost } from "../traverse/base";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
@@ -40,6 +41,7 @@ export function world(
   night: boolean,
   dust: boolean,
   lite: boolean,
+  explore = false,
 ) {
   const scene = new T.Scene(),
     rand = random(940);
@@ -357,6 +359,8 @@ export function world(
       );
       samples.push(s);
     }
+  } else if (explore) {
+    outpost(scene);
   } else {
     for (const [i, [x, z]] of stations.entries()) {
       const h = terrain(x, z);

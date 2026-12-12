@@ -162,6 +162,8 @@ export const actions: Record<string, [string, string, number]> =
   );
 export function check(s: WorldState, id: string): string {
   if (s.end === "C") return "任务已终止";
+  if (/^egret:[01]{3}$/.test(id))
+    return s.site === "hab" && has(s, "suit") ? "" : "请先在气闸穿好宇航服";
   if (id.startsWith("field:"))
     return fieldResult(s, id) ? "" : "地点、装备或测站数量不符";
   if (id.startsWith("@")) return route(s, id.slice(1) as Site).reason;
@@ -234,6 +236,24 @@ export function act(state: WorldState, id: string): WorldState {
   if (id.startsWith("trip:")) return pathResult(state, id);
   const reason = check(state, id) || calibration(state, id, has(state, "full"));
   if (reason) throw Error(reason);
+  if (/^egret:[01]{3}$/.test(id)) {
+    const n = advanceTime(state, 30, true);
+    if (n.end === "C") return n;
+    if (!has(n, "egret")) {
+      n.energy = Math.min(100, n.energy + 12);
+      mark(n, "egret");
+    }
+    if (id[6] === "1" && !has(n, "egretIce")) {
+      n.bottles++;
+      mark(n, "egretIce");
+    }
+    if (id[7] === "1" && !has(n, "egretAir")) {
+      n.tanks++;
+      mark(n, "egretAir");
+    }
+    if (id[8] === "1") mark(n, "egretEcho");
+    return n;
+  }
   const excursion = fieldResult(state, id);
   if (excursion) {
     const { mode, to, score, reward, minutes } = excursion;

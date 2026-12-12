@@ -140,7 +140,7 @@ aside button:hover,
 .location button:hover {
   background: #1d1815b3;
 }
-section {
+.menu section {
   position: absolute;
   left: 9%;
   top: 49%;

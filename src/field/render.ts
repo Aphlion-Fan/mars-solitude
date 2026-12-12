@@ -1,3 +1,5 @@
+import { interactive } from "../traverse/base";
+import { lab, blocked, type Trip } from "../traverse/sim";
 import * as T from "three";
 import { world } from "./land";
 import { rover, astronaut } from "./models";
@@ -9,6 +11,7 @@ export function display(
   night: boolean,
   dust: boolean,
   motion: boolean,
+  explore = false,
 ) {
   const gl = canvas.getContext("webgl2", {
     antialias: false,
@@ -24,7 +27,14 @@ export function display(
   const renderer = new T.WebGLRenderer({ canvas, context: gl });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = lite ? T.BasicShadowMap : T.PCFShadowMap;
-  const { scene, beacons, samples, light } = world(ridge, night, dust, lite);
+  const { scene, beacons, samples, light } = world(
+    ridge,
+    night,
+    dust,
+    lite,
+    explore,
+  );
+  const update = explore ? interactive(scene) : null;
   const camera = new T.PerspectiveCamera(55, 1, 0.15, 940);
   const car = ridge ? null : rover(scene),
     person = ridge ? astronaut(scene) : null;
@@ -63,7 +73,7 @@ export function display(
   );
   plume.frustumCulled = false;
   scene.add(plume);
-  function draw(c: Car, r: Runner, view: number) {
+  function draw(c: Car, r: Runner, view: number, trip?: Trip) {
     if (!aspect) return;
     if (car) {
       const { x, z, yaw, v } = c;
@@ -97,7 +107,14 @@ export function display(
       });
       const chase = view === 0,
         far = view === 1;
-      const boom = chase ? 11.7 : far ? 18 : -2.7;
+      let boom = chase ? 11.7 : far ? 18 : -2.7;
+      if (trip && !trip.foot)
+        for (let d = 3; d <= boom; d++) {
+          if (blocked(trip, x - dx * d, z - dz * d, true)) {
+            boom = Math.max(2.9, d - 1);
+            break;
+          }
+        }
       const cx = x - dx * boom,
         cz = z - dz * boom;
       camera.position.set(
@@ -176,6 +193,21 @@ export function display(
           );
         }
         pos.needsUpdate = true;
+      }
+    }
+    if (trip && update) {
+      update(trip, motion);
+      if (trip.foot) {
+        const { x, z, yaw, pitch } = trip;
+        const h = lab(x, z)
+          ? 1.84
+          : Math.abs(x) < 2.1 && z > 288 && z < 294
+            ? Math.max(terrain(x, z), 1.84 - (294 - z) * 0.44)
+            : terrain(x, z);
+        camera.position.set(x, h + 1.68, -z);
+        camera.rotation.set(pitch, -yaw, 0, "YXZ");
+        light(x, h, -z);
+        plume.visible = false;
       }
     }
     renderer.render(scene, camera);
