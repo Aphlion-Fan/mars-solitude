@@ -151,7 +151,7 @@ export function guide(s: WorldState, scene: string) {
       "map",
       "前往通信站",
       "电路已接通。确认发电量和电池余量，准备发报。",
-      "从居住舱或太阳能阵列可直达东脊通信站。",
+      "从阵列可以选择东脊跑酷，或者打开地图步行。居住舱也能直达通信站。",
     );
   const job = !did("align") ? "align" : !did("tune") ? "tune" : "send";
   if (check(s, job) && did("salvage") && !did("discharge"))
@@ -265,11 +265,13 @@ export function itinerary(s: WorldState, k: Site) {
       ["eco", "降低负载"],
     ],
     rover: [
+      ["rally", "3D 驾驶"],
       ["part", "连接器"],
       ["drive", "导航记录"],
       ["cell", "备用电池"],
     ],
     solar: [
+      ["ridge", "东脊跑酷"],
       ["inspect", "故障调查"],
       [fixed(s) ? "inspect" : "full", "恢复发电"],
     ],

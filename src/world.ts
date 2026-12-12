@@ -1,3 +1,4 @@
+import { fieldResult } from "./field/mission";
 import { frameObject } from "./optics";
 import { locate } from "./bearings";
 import { adjusted, calibration, type ConsoleState } from "./instruments";
@@ -117,9 +118,11 @@ export const known = (s: WorldState, k: Site) =>
   k === "canyon"
     ? has(s, "fix")
     : k === "comms"
-      ? ["log", "plan", "inspect", "relay", "dish"].some((i) => has(s, i))
+      ? ["log", "plan", "inspect", "relay", "dish", "ridge"].some((i) =>
+          has(s, i),
+        )
       : k === "depot"
-        ? has(s, "drive") || has(s, "log")
+        ? has(s, "drive") || has(s, "log") || has(s, "rally")
         : true;
 export function route(s: WorldState, k: Site) {
   const edge = roads
@@ -159,6 +162,8 @@ export const actions: Record<string, [string, string, number]> =
   );
 export function check(s: WorldState, id: string): string {
   if (s.end === "C") return "任务已终止";
+  if (id.startsWith("field:"))
+    return fieldResult(s, id) ? "" : "地点、装备或测站数量不符";
   if (id.startsWith("@")) return route(s, id.slice(1) as Site).reason;
   if (/^(turn\/[01235678]|reset\/0)$/.test(id))
     return s.site === "solar" && has(s, "inspect") && !fixed(s)
@@ -229,6 +234,21 @@ export function act(state: WorldState, id: string): WorldState {
   if (id.startsWith("trip:")) return pathResult(state, id);
   const reason = check(state, id) || calibration(state, id, has(state, "full"));
   if (reason) throw Error(reason);
+  const excursion = fieldResult(state, id);
+  if (excursion) {
+    const { mode, to, score, reward, minutes } = excursion;
+    const n = advanceTime(state, minutes + (dust(state.time) ? 10 : 0), true);
+    if (n.end === "C") return n;
+    n.site = to;
+    mark(n, to);
+    mark(n, mode);
+    if (score === 4 && !has(n, reward)) {
+      if (mode === "rally") n.tanks++;
+      else n.energy = Math.min(100, n.energy + 12);
+      mark(n, reward);
+    }
+    return n;
+  }
   if (id.startsWith("photo/")) {
     const n = structuredClone(state);
     mark(n, frameObject(id));

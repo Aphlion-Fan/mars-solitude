@@ -8,7 +8,7 @@
 | [02 工程](https://github.com/Aphlion-Fan/mars-solitude/raw/5be2e07428e64f4cae3d371c579e127de626d456/Mars-Solitude.zip) | 选择答案就完成维修 | 旋转接片，观察电流停在哪里。转动一个接片后刷新。两种供电方式的补偿相位不同 |
 | [03 寻踪](https://github.com/Aphlion-Fan/mars-solitude/raw/434c83a94679793909773ff1dc621013d6b3a681/Mars-Solitude.zip) | 额外地点缺少调查动机 | 在任意两个测向点取证，推算新坐标。现场的设备用途只能选一次 |
 | [04 影像](https://github.com/Aphlion-Fan/mars-solitude/raw/da1174aac5216d14cb6b7dfd8821896ec4d1d24d/Mars-Solitude.zip) | 只点标好的热点就能拿到情报 | 在全景中定位目标。鼠标点击取景，键盘方向键微调，回车识别。对照取证前后的地图 |
-| [05 行程与回顾](https://github.com/Aphlion-Fan/mars-solitude/raw/refs/heads/main/Mars-Solitude.zip) | 多次中转时成本不直观，结局看不出探索成果 | 地图比较最多三条可用路线。行动回顾列出到访地点、发现、选择及遗留线索 |
+| [05 行程与回顾](https://github.com/Aphlion-Fan/mars-solitude/raw/e677d979591ae08ba6ee8b6be2404cedcaa0a46c/Mars-Solitude.zip) | 多次中转时成本不直观，结局看不出探索成果 | 地图比较最多三条可用路线。行动回顾列出到访地点、发现、选择及遗留线索 |
 
 ## 建议对照的两次游玩
 

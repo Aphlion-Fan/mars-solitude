@@ -1,0 +1,443 @@
+.field {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #24180e;
+  color: #fff4e4;
+  user-select: none;
+  touch-action: none;
+}
+.field canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+}
+.fieldTop,
+.fieldTitle,
+.fieldTop button,
+.waypoint,
+.pad,
+.fieldCover,
+.speed {
+  display: flex;
+  align-items: center;
+}
+.fieldTop {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 1.15em 3vw;
+  gap: 1em;
+  background: linear-gradient(#160f0ad9, transparent);
+  text-shadow: 0 2px 6px #160f09;
+  z-index: 1;
+}
+.fieldTitle {
+  gap: 0.75em;
+  font-size: 1.08em;
+  font-weight: 600;
+  margin-right: auto;
+}
+.fieldTitle svg {
+  color: #ffbc7e;
+}
+.fieldTop small {
+  color: #f4dfcb;
+  letter-spacing: 0.1em;
+  font-size: 0.74em;
+}
+.fieldStats {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.fieldTop button,
+.pad button,
+.waypoint,
+.speed,
+.tip,
+.radar {
+  background: #1e150edb;
+  border: 1px solid #e6c29465;
+  box-shadow: 0 2px 9px #180d0826;
+}
+.fieldTop button {
+  border-radius: 4px;
+  min-height: 2.55em;
+  padding: 0 0.68em;
+  font-family: var(--mono);
+}
+.fieldCover {
+  position: absolute;
+  inset: 0;
+  justify-content: flex-start;
+  padding: 5em 5vw 1.5em;
+  background: linear-gradient(90deg, #160e0799, transparent 75%);
+  touch-action: pan-y;
+}
+.brief {
+  background: #1b1713f2;
+  border-radius: 5px;
+  border: var(--border);
+  padding: 1.65em 1.85em;
+  width: min(27em, 100%);
+  max-height: 100%;
+  overflow: auto;
+  box-shadow: 0 15px 50px #160b0559;
+}
+.brief h2 {
+  font-size: 1.85em;
+  margin: 0.4em 0;
+}
+.brief p {
+  line-height: 1.7;
+  margin: 0.75em 0;
+  color: #f3e4d0;
+}
+.brief .binding {
+  border-left: 2px solid var(--gold);
+  background: #f2ca9a0d;
+  color: #ffd2a4;
+  padding: 0.62em 0.9em;
+  font-size: 0.95em;
+  line-height: 1.9;
+}
+.brief .binding small {
+  font-size: 0.87em;
+  line-height: 1.6;
+}
+.brief button {
+  width: 100%;
+  margin-top: 0.9em;
+}
+.leave {
+  color: #e0cdb6;
+  padding: 0.2em;
+}
+.waypoint,
+.tip {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+  border-radius: 4px;
+}
+.waypoint {
+  top: 12%;
+  gap: 1em;
+  padding: 0.52em 0.95em;
+}
+.waypoint svg,
+.waypoint span + span {
+  color: #fdb777;
+}
+.tip {
+  bottom: 4vh;
+  text-align: center;
+  padding: 0.65em 1.3em;
+  font-weight: 500;
+  min-width: 19em;
+}
+.tip small {
+  margin: 0.25em 0 0;
+  color: #cebda8;
+}
+.speed {
+  position: absolute;
+  left: 3vw;
+  bottom: calc(4vh + 4.65rem);
+  padding: 0.1em 0.4em;
+  gap: 0.35em;
+  border-radius: 4px;
+  font: 600 2.25em var(--mono);
+}
+.speed small {
+  font: 400 0.42em var(--mono);
+}
+.radar {
+  position: absolute;
+  width: clamp(110px, 11vw, 175px);
+  height: clamp(158px, 16vw, 248px);
+  right: 3vw;
+  top: 14%;
+  background-color: #251a10c9;
+  border-radius: 4px;
+  background-image:
+    linear-gradient(#f2c38e15 1px, transparent 1px),
+    linear-gradient(90deg, #f2c38e15 1px, transparent 1px);
+  background-size: 20% 14.285%;
+}
+.radar svg {
+  width: 100%;
+  height: 100%;
+}
+.radar button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px solid #ffac59;
+  background: #37261c;
+  color: #ffc789;
+  width: 1.5em;
+  height: 1.5em;
+  font: 600 1em var(--mono);
+}
+.radar button.visited,
+.radar button:last-child {
+  color: #88f7c7;
+  border-color: #99f8c9;
+}
+.radar button.tracked {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.pad {
+  position: absolute;
+  bottom: 4vh;
+  gap: 0.55em;
+}
+.steer {
+  left: 3vw;
+}
+.throttle {
+  right: 3vw;
+}
+.pad button {
+  border-radius: 9px;
+  width: 3.85rem;
+  height: 3.85rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  touch-action: none;
+}
+.pad .held,
+.pad .held:hover {
+  color: #241912;
+  background: #ffb26d;
+}
+.routesIntro {
+  margin: 0.95em 0 0.5em;
+  color: #eddac8;
+  font-size: 0.92em;
+  line-height: 1.65;
+  max-width: 27em;
+  text-shadow: 0 2px 6px #220d07;
+}
+.menu .start,
+.menu .loading {
+  margin-top: 2.6vh;
+  width: clamp(295px, 24vw, 430px);
+}
+.practice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.58em;
+}
+.practice button {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35em;
+  background: #26190fcc;
+  border: var(--border);
+  padding: 0.75em;
+  border-radius: 4px;
+}
+.practice button span,
+.fieldEntry {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.practice button svg,
+.fieldEntry svg {
+  color: var(--gold);
+}
+.practice button small {
+  color: #ecd5bb;
+  font-size: 0.76em;
+}
+.menu .guide {
+  font-size: 0.88em;
+}
+.choices .fieldEntry {
+  background: #74432157;
+  border-color: #ed9f5b85;
+  color: #ffd09e;
+}
+@media (max-height: 780px) {
+  .menu section {
+    top: 48%;
+    transform: translateY(-43%);
+  }
+  .menu h1 {
+    font-size: min(6.75vw, 11vh);
+  }
+  .menu .start {
+    gap: 0.55em;
+  }
+  .menu .start > .primary,
+  .menu .start > .secondary {
+    padding: 0.68em 1em;
+  }
+  .brief {
+    font-size: 15px;
+  }
+  .menu footer {
+    padding-bottom: 1.65vw;
+  }
+}
+@media (max-width: 850px), (max-height: 580px) {
+  .field {
+    font-size: 13px;
+  }
+  .fieldTop {
+    gap: 0.4em;
+    padding: 0.7em 2vw;
+  }
+  .fieldTop button {
+    font-size: 0.9em;
+  }
+  .fieldTitle {
+    font-size: 0.95em;
+  }
+  .fieldStats {
+    font-size: 0.9em;
+  }
+  .radar {
+    width: 92px;
+    height: 129px;
+    top: 19%;
+  }
+  .pad button {
+    width: 2.8rem;
+    height: 2.8rem;
+    font-size: 0.92rem;
+  }
+  .speed {
+    bottom: calc(4vh + 3.3rem);
+    font-size: 1.65em;
+  }
+  .tip {
+    min-width: 0;
+    width: 42%;
+    font-size: 0.88em;
+    padding: 0.6em;
+  }
+  .tip small {
+    display: none;
+  }
+  .waypoint {
+    top: 16%;
+  }
+  .fieldCover {
+    padding: 4em 3vw 1em;
+  }
+  .brief {
+    padding: 1em;
+    font-size: 14px;
+  }
+  .menu section {
+    max-width: 85vw;
+  }
+  .menu .start {
+    max-width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  .fieldTop .fieldStats {
+    position: absolute;
+    top: 4.7em;
+    left: 3vw;
+  }
+  .waypoint {
+    top: 10%;
+    width: max-content;
+  }
+  .tip {
+    bottom: 15%;
+    width: 84%;
+  }
+  .menu section {
+    transform: translateY(-45%);
+  }
+  .routesIntro {
+    max-width: 19em;
+  }
+  .menu h1 {
+    font-size: 12vw;
+  }
+}
+@media (max-height: 560px) {
+  .menu {
+    overflow: auto;
+  }
+  .menu section {
+    position: relative;
+    top: auto;
+    transform: none;
+    margin-bottom: 2em;
+  }
+  .menu footer {
+    display: none;
+  }
+}
+.course {
+  border: var(--border);
+  padding: 1.1em;
+  background: #191512;
+  border-radius: 4px;
+}
+.lessons,
+.turnPage {
+  display: flex;
+  gap: 0.4em;
+  justify-content: space-between;
+}
+.lessons {
+  margin-bottom: 1em;
+}
+.lessons button {
+  flex: 1;
+  padding: 0.6em 0;
+  gap: 0.38em;
+  border-bottom: 2px solid #675349;
+  font-family: var(--mono);
+}
+.lessons button[aria-pressed="true"] {
+  color: #ffbf87;
+  border-color: #ffad69;
+  background: #31251b;
+}
+.course h3 {
+  margin: 0.3em 0;
+}
+.course p {
+  margin: 0.45em 0 0.8em;
+  min-height: 5.4em;
+}
+.keynote {
+  color: #ffd2a8;
+  font-size: 0.92em;
+}
+.turnPage {
+  margin-top: 0.95em;
+  border-top: var(--border);
+  padding-top: 0.85em;
+  font-size: 0.89em;
+}
+.turnPage button:nth-child(2):not(:last-child) {
+  color: var(--gold);
+}
+.loading small {
+  font-family: sans-serif;
+  font-size: 0.9em;
+  line-height: 1.6;
+  letter-spacing: normal;
+}
+@media (max-width: 550px) {
+  .course {
+    padding: 0.7em;
+  }
+  .lessons button {
+    gap: 0.1em;
+  }
+}

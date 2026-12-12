@@ -1,3 +1,7 @@
+import { Briefing } from "./field/Briefing";
+import { Field } from "./field/Field";
+import type { Mode } from "./field/physics";
+import { CarFront, Mountain } from "lucide-react";
 import { Planner, Debrief } from "./routes";
 import { Optics } from "./optics-panel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -132,6 +136,7 @@ function Modal({
 function App() {
   const { ready, data, start, load, run, retry, error } = useGame();
   const s = data?.current ?? initial();
+  const [mode, changeMode] = useState<Mode | null>(null);
   const [playing, play] = useState(false),
     [detail, zoom] = useState<Scene | null>(null);
   const [stack, setStack] = useState<string[]>([]),
@@ -189,12 +194,13 @@ function App() {
     document.onfullscreenchange = () => setFull(!!document.fullscreenElement);
   }, []);
   useEffect(
-    () => sound(playing && opt.sound, s.site),
-    [playing, opt.sound, s.site],
+    () => sound(playing && !mode && opt.sound, s.site),
+    [playing, mode, opt.sound, s.site],
   );
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (page || !playing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (mode || page || !playing || e.ctrlKey || e.metaKey || e.altKey)
+        return;
       if (e.key === "Escape") {
         if (detail) {
           zoom(null);
@@ -215,7 +221,7 @@ function App() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [page, playing, detail, isDead]);
+  }, [mode, page, playing, detail, isDead]);
   function enter(fresh: boolean) {
     if (fresh) start();
     play(true);
@@ -232,7 +238,8 @@ function App() {
       if (["gen", "eco", "full", "bridge", "align"].includes(id))
         setTimeout(() => beep(135, 0.12), 85);
     }
-    const moved = id.startsWith("@") || id.startsWith("trip:");
+    const moved =
+      id.startsWith("field:") || id.startsWith("@") || id.startsWith("trip:");
     if (moved) zoom(null);
     const triggered = next.history.slice(s.history.length);
     const newEvent = triggered.at(-1);
@@ -240,6 +247,11 @@ function App() {
     setStack(next.end !== s.end ? ["end"] : []);
   }
   function choose(id: string) {
+    if (id === "rally" || id === "ridge") {
+      setStack([]);
+      changeMode(id);
+      return;
+    }
     if (id.startsWith("trip:")) {
       plan(id);
       open("confirm");
@@ -305,7 +317,7 @@ function App() {
     box: fixed(s)
       ? "线路已锁定。可经地图前往通信站。"
       : "检查接头后选择接法。重接主路需一枚连接器，晴天输出 4。旁路无需零件，输出 3。本次选择不可更改。",
-    cab: "储物柜在右手边。车载导航还保留着上一次出发的记录。",
+    cab: "从右侧储物柜取备用件。可以读取上次航迹，也可以直接启动火星车，自行寻找补给点。",
     radio: done("tune")
       ? "载波锁定。选择给地球的最后一段话。"
       : "从右侧旋钮进入手动调频。近距回声可以测相位，站外维护记录写着频道编号。",
@@ -331,16 +343,18 @@ function App() {
   const choices: Record<string, string[]> = {
     canyon: ["drone", "tracks", "relay", "salvage"],
     hab: ["terminal", "lock", "log", "pack"],
-    solar: ["box", "tool", "panel"],
-    rover: ["cab", "cell", "optics"],
-    comms: ["align", "radio", "note"],
-    depot: ["cargo", "tape", "spare"],
+    solar: ["box", "ridge", "tool", "panel"],
+    rover: ["rally", "cab", "cell", "optics"],
+    comms: ["align", "radio", "note", "ridge"],
+    depot: ["cargo", "tape", "spare", "rally"],
     lock: ["suit", "map"],
-    cab: ["part", "drive"],
+    cab: ["part", "drive", "rally"],
     box: ["inspect", "full", "bridge"],
     radio: done("tune") ? ["send", "voice"] : ["local", "tune"],
   };
   const names: Record<string, string> = {
+    ridge: "东脊跑酷",
+    rally: "驾驶火星车",
     optics: "回放山脊相机",
     lock: "进入气闸",
     box: "打开接线箱",
@@ -495,11 +509,25 @@ function App() {
     if (page === "help")
       return (
         <>
+          <Briefing
+            practice={
+              !playing
+                ? (m) => {
+                    setStack([]);
+                    changeMode(m);
+                  }
+                : undefined
+            }
+          />
           <p>
             点击场景内的圆点，或使用底部行动栏。Tab 切换焦点，Enter 确认。Esc
             逐层返回或暂停。
           </p>
           <p>点击「寻踪」或按 T 追查未知信号。任意两条方位记录就够了。</p>
+          <p>
+            火星车 ⇄ 补给点　接通两座测站，驶入绿色终点刹停。太阳能阵列 ⇄
+            通信站　跳过裂谷，在空中再次按跳跃喷推。也可走地图路线。
+          </p>
           <p>G 任务指引　M 地图　J 日志　I 背包　H 热点列表</p>
           <p>
             阅读不耗时。每十分钟耗氧 1，户外耗 2。制氧机耗电 1，仅在舱内补氧
@@ -787,6 +815,20 @@ function App() {
     depot: done("cargo") ? "已清点" : "未开启",
     lock: done("suit") ? "舱门开启" : "已密封",
   };
+  if (mode)
+    return (
+      <Field
+        mode={mode}
+        s={playing ? s : undefined}
+        sound={opt.sound}
+        motion={opt.motion}
+        leave={() => changeMode(null)}
+        commit={(cmd) => {
+          execute(cmd);
+          changeMode(null);
+        }}
+      />
+    );
   return (
     <main className={(opt.large ? "large " : "") + (opt.motion ? "" : "still")}>
       {!playing ? (
@@ -800,12 +842,17 @@ function App() {
           </nav>
           <section>
             <div className="eyebrow">
-              <i /> INTERACTIVE FICTION　/　01
+              <i /> ARES FIELD MISSION　/　01
             </div>
             <h1>
               火星<span>:</span>孤境
             </h1>
             <div className="english">MARS: SOLITUDE</div>
+            <div className="routesIntro">
+              你是七号舱最后一名工程师。
+              <br />
+              诊断断电，前往阵列，设法向地球发报。
+            </div>
             {!loaded ? (
               <div className="loading">
                 {failed ? (
@@ -817,7 +864,15 @@ function App() {
                     HAB-07　/　SOL 017　　
                     {Math.round((count / files.length) * 100)}%
                     <progress value={count} max={files.length} />
-                    阅读与观察不会消耗时间。
+                    <small>
+                      场景载入中　·　{count} / {files.length}
+                      <br />
+                      进入火星车后可自由驾驶；从阵列可跳过裂谷。两项训练均不会消耗存档里的资源。
+                    </small>
+                    <button className="secondary" onClick={() => open("help")}>
+                      <BookOpen />
+                      查看行前简报
+                    </button>
                   </>
                 )}
               </div>
@@ -835,15 +890,31 @@ function App() {
                 >
                   新游戏 <ArrowRight />
                 </button>
+                <div className="practice">
+                  <button onClick={() => changeMode("rally")}>
+                    <span>
+                      <CarFront />
+                      3D 驾驶
+                    </span>
+                    <small>自由训练 · WASD</small>
+                  </button>
+                  <button onClick={() => changeMode("ridge")}>
+                    <span>
+                      <Mountain />
+                      东脊跑酷
+                    </span>
+                    <small>自由训练 · 二段跳</small>
+                  </button>
+                </div>
                 <button className="guide" onClick={() => open("help")}>
-                  <BookOpen /> 操作指南
+                  <BookOpen /> 行前简报与操作指南
                 </button>
               </div>
             )}
           </section>
           <footer>
             <span>
-              <i /> HAB-07　 /　 SOL 017　 ·　 V0.3
+              <i /> HAB-07　 /　 SOL 017　 ·　 V0.4
             </span>
             <span>14.32° N　 175.48° E　　+　　MARS</span>
           </footer>
@@ -1002,7 +1073,18 @@ function App() {
                 actions[id] ? (
                   action(id)
                 ) : (
-                  <button key={id} onClick={() => choose(id)}>
+                  <button
+                    key={id}
+                    className={
+                      id === "rally" || id === "ridge" ? "fieldEntry" : ""
+                    }
+                    onClick={() => choose(id)}
+                  >
+                    {id === "rally" ? (
+                      <CarFront />
+                    ) : id === "ridge" ? (
+                      <Mountain />
+                    ) : null}
                     {names[id] || labels[id]}
                     <ArrowRight />
                   </button>

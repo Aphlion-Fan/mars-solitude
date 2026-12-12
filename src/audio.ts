@@ -47,3 +47,29 @@ export function sound(enabled: boolean, site: string) {
     source.stop();
   };
 }
+
+// A traction motor with a pitch that follows wheel speed.
+export function motor() {
+  ctx ??= new AudioContext();
+  ctx.resume();
+  const gain = ctx.createGain(),
+    osc = ctx.createOscillator();
+  osc.type = "triangle";
+  gain.gain.value = 0;
+  osc.connect(gain).connect(ctx.destination);
+  osc.start();
+  return {
+    update(speed: number, enabled: boolean) {
+      osc.frequency.setTargetAtTime(46 + speed * 6, ctx.currentTime, 0.08);
+      gain.gain.setTargetAtTime(
+        enabled ? 0.04 + speed * 0.002 : 0,
+        ctx.currentTime,
+        0.05,
+      );
+    },
+    close() {
+      osc.stop();
+      gain.disconnect();
+    },
+  };
+}
