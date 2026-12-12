@@ -51,7 +51,8 @@ import scenes from "./scenes.json";
 type Scene = keyof typeof scenes;
 const keys = Object.keys(scenes);
 const files = ["hero", "opened", ...keys];
-const art = (id: string) => "./art/" + id + ".webp";
+const art = (id: string) =>
+  document.getElementById("art-" + id)?.textContent ?? "./art/" + id + ".webp";
 const fmt = (v: number) => Number(v.toFixed(2));
 const labels: Record<string, string> = {
   map: "区域地图",

@@ -6,6 +6,8 @@
 
 ## 启动
 
+[下载离线版](https://github.com/Aphlion-Fan/mars-solitude/raw/refs/heads/main/Mars-Solitude.zip)。解压后用桌面版 Chrome 或 Edge 打开 Mars-Solitude.html。全部资源内嵌，存档与在线版独立。更新游戏后可用 npm run offline 重新打包，需要系统安装 zip。
+
 使用 Node.js 22.12+ 或 24 和 npm。在项目目录运行以下命令。
 
 ```sh
