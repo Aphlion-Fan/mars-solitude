@@ -225,7 +225,8 @@ function transmit(s: WorldState, formal: boolean) {
   ink.ChoosePathString("message");
   return ink.ContinueMaximally().trim();
 }
-export function act(state: WorldState, id: string) {
+export function act(state: WorldState, id: string): WorldState {
+  if (id.startsWith("trip:")) return pathResult(state, id);
   const reason = check(state, id) || calibration(state, id, has(state, "full"));
   if (reason) throw Error(reason);
   if (id.startsWith("photo/")) {
@@ -271,15 +272,17 @@ export function act(state: WorldState, id: string) {
   }
   return s;
 }
-export function objective(s: WorldState) {
-  if (s.end) return "首章结束 · 自由探索";
-  if (!has(s, "diag") && !has(s, "inspect")) return "诊断供电故障";
-  if (!has(s, "suit")) return "前往气闸穿戴宇航服";
-  if (!fixed(s)) return "修复太阳能接线箱";
-  if (s.site !== "comms") return "前往通信站";
-  return !has(s, "align")
-    ? "对准深空天线"
-    : !has(s, "tune")
-      ? "锁定远程频道"
-      : "发送生还信号";
+function pathResult(state: WorldState, command: string) {
+  if (!/^trip:[a-z]+(,[a-z]+)+$/.test(command)) throw Error("路线格式无效");
+  const stops = command.slice(5).split(",") as Site[];
+  if (
+    new Set([state.site, ...stops]).size !== stops.length + 1 ||
+    stops.some((k) => !Object.hasOwn(sites, k))
+  )
+    throw Error("路线不可用");
+  return stops.reduce((s, k) => {
+    const next = act(s, "@" + k);
+    if (next.end === "C") throw Error("无法安全抵达");
+    return next;
+  }, state);
 }

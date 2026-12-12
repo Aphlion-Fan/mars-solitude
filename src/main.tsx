@@ -1,3 +1,4 @@
+import { Planner, Debrief } from "./routes";
 import { Optics } from "./optics-panel";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -30,7 +31,6 @@ import {
   act,
   actions,
   check,
-  objective,
   has,
   fixed,
   supply,
@@ -69,6 +69,7 @@ const labels: Record<string, string> = {
   freq: "频道旋钮",
   uplink: "上行链路",
   guide: "任务指引",
+  routes: "比较路线",
   map: "区域地图",
   bag: "随身背包",
   journal: "任务日志",
@@ -231,7 +232,7 @@ function App() {
       if (["gen", "eco", "full", "bridge", "align"].includes(id))
         setTimeout(() => beep(135, 0.12), 85);
     }
-    const moved = id.startsWith("@");
+    const moved = id.startsWith("@") || id.startsWith("trip:");
     if (moved) zoom(null);
     const triggered = next.history.slice(s.history.length);
     const newEvent = triggered.at(-1);
@@ -239,6 +240,11 @@ function App() {
     setStack(next.end !== s.end ? ["end"] : []);
   }
   function choose(id: string) {
+    if (id.startsWith("trip:")) {
+      plan(id);
+      open("confirm");
+      return;
+    }
     if (id.startsWith("plot/")) {
       execute(id);
       return;
@@ -526,6 +532,7 @@ function App() {
           </button>
         </>
       );
+    if (page === "routes") return <Planner s={s} go={choose} />;
     if (page === "map") return <MapPanel s={s} go={choose} />;
     if (page === "list")
       return (
@@ -642,7 +649,8 @@ function App() {
     if (page === "confirm") {
       const n = act(s, pending),
         fatal = n.end === "C",
-        move = pending.startsWith("@");
+        trip = pending.startsWith("trip:"),
+        move = pending.startsWith("@") || trip;
       return (
         <>
           <h3>
@@ -669,7 +677,20 @@ function App() {
               </div>
             ))}
           </div>
-          {move && <TravelNote from={s} to={n} />}{" "}
+          {trip ? (
+            <p className="travel-note">
+              连续行进　
+              {pending
+                .slice(5)
+                .split(",")
+                .map((k) => sites[k as Site])
+                .join(" → ")}
+              <br />
+              经过中转站时不会自动拾取物品或操作设备。
+            </p>
+          ) : (
+            move && <TravelNote from={s} to={n} />
+          )}{" "}
           {["bridge", "full"].includes(pending) && (
             <p>
               此方案将锁定本章线路。
@@ -714,6 +735,7 @@ function App() {
           <h2>{record(s.end)[1]}</h2>
           <p>{isDead ? (s.oxygen ? "水量耗尽。" : "氧气耗尽。") : s.letter}</p>
           <p>{record(s.end)[2]}</p>
+          <Debrief s={s} />
           <div className="list">
             {isDead ? (
               <button
@@ -821,7 +843,7 @@ function App() {
           </section>
           <footer>
             <span>
-              <i /> HAB-07　 /　 SOL 017
+              <i /> HAB-07　 /　 SOL 017　 ·　 V0.3
             </span>
             <span>14.32° N　 175.48° E　　+　　MARS</span>
           </footer>

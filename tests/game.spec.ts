@@ -241,3 +241,101 @@ test("兼容 v0.2 既有维修存档", async ({ page: p }) => {
   await click("天线", "确认行动", "接收器", "手动调频");
   await expect(p.locator(".wave")).toBeVisible();
 });
+test("规划中转行程可以取消再执行", async ({ page: p }) => {
+  const { click } = controls(p);
+  await p.goto("/");
+  await click(
+    "新游戏",
+    "交接日志",
+    "气闸",
+    "宇航服",
+    "地图",
+    "比较路线",
+    "补给点",
+    "最快",
+  );
+  await expect(p.locator("dialog")).toContainText("火星车 → 补给点");
+  await p.keyboard.press("Escape");
+  await expect(p.locator(".location")).toContainText("14:32");
+  await click("补给点", "最快", "确认行动");
+  await expect(p.locator(".location")).toContainText("补给点");
+  await expect(p.locator(".location")).toContainText("15:32");
+  await expect(p.locator(".meters")).toContainText("66%");
+});
+test("完整调查路线 / 影像、捷径、测向、信标、发报及行动回顾", async ({
+  page: p,
+}) => {
+  const { click, go } = controls(p);
+  if (process.env.OFFLINE_HTML) {
+    await p.context().setOffline(true);
+    await p.route("http://offline.invalid/game.html", (r) =>
+      r.fulfill({ path: process.env.OFFLINE_HTML }),
+    );
+    await p.goto("http://offline.invalid/game.html");
+  } else await p.goto("/");
+  await click("新游戏", "能源终端", "诊断母线", "山脊相机");
+  const frame = p.locator(".panorama");
+  const size = (await frame.boundingBox())!;
+  for (const [x, y] of [
+    [0.11, 0.39],
+    [0.5, 0.75],
+    [0.78, 0.14],
+  ]) {
+    await frame.click({ position: { x: size.width * x, y: size.height * y } });
+    await click("识别目标");
+  }
+  await expect(p.locator(".optics")).toContainText("3 / 3");
+  await p.keyboard.press("Escape");
+  await click("气闸", "宇航服");
+  await go("火星车");
+  await click("驾驶舱", "取备用连接器");
+  await go("太阳能阵列");
+  await click(
+    "检修盒",
+    "接线箱",
+    "检查接头",
+    "重接主路",
+    "B1",
+    "B1",
+    "A1",
+    "A2",
+    "A3",
+    "A3",
+    "A3",
+    "B3",
+    "B3",
+    "接入回路",
+    "确认行动",
+  );
+  await click("寻踪", "坐标 D4", "写入地图");
+  await go("石拱峡");
+  await click(
+    "靴印",
+    "探测器",
+    "信标",
+    "短按",
+    "短按",
+    "长按",
+    "短按",
+    "短按",
+    "点亮引航灯",
+    "确认行动",
+  );
+  await go("通信站");
+  await click("天线", "确认行动", "接收器", "手动调频");
+  await p.getByRole("slider", { name: "频道" }).focus();
+  for (let i = 0; i < 5; i++) await p.keyboard.press("ArrowRight");
+  await click(
+    "相位增加",
+    "相位增加",
+    "锁定信号",
+    "确认行动",
+    "发送私人留言",
+    "确认行动",
+  );
+  await expect(p.locator("dialog")).toContainText("左靴");
+  await p.locator(".recap summary").click();
+  await expect(p.locator(".recap")).toContainText("5 处地点");
+  await expect(p.locator(".recap")).toContainText("打通东脊小径");
+  await click("继续探索");
+});

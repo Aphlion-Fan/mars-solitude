@@ -205,3 +205,18 @@ test("相机识别基于画面位置，抄近路并带回完整证词", () => {
   assert.equal(result.end, "A");
   assert.match(result.letter, /左靴/);
 });
+import { journeys } from "../src/expedition";
+test("跨沙尘窗口的行程逐段计时，预览等于执行，途中不拾取", () => {
+  const start = { ...play("suit", "log"), time: 1012 };
+  const best = journeys(start, "depot")[0];
+  assert.equal(best.arrival.time - start.time, 70);
+  assert.deepEqual(best.stops, ["rover", "depot"]);
+  assert.deepEqual(act(start, "trip:rover,depot"), best.arrival);
+  assert.equal(has(best.arrival, "part"), false);
+  assert.equal(has(best.arrival, "rover"), true);
+  assert.throws(() => act(start, "trip:rover,solar"));
+  assert.throws(() => act(start, "trip:rover,hab"));
+  assert.throws(() => act(start, "trip:solar,canyon"));
+  assert.throws(() => act({ ...start, oxygen: 3 }, "trip:solar,comms"));
+  assert.equal(journeys({ ...start, oxygen: 3 }, "comms").length, 0);
+});

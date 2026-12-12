@@ -1,3 +1,4 @@
+import { Route } from "lucide-react";
 import { itinerary } from "./guide";
 import {
   sites,
@@ -47,7 +48,7 @@ export function MapPanel({
                 y2={pos[b][1]}
                 stroke={known(s, a) && known(s, b) ? "#ce9969" : "#746455"}
                 strokeWidth=".45"
-                strokeDasharray="1 1"
+                strokeDasharray={known(s, a) && known(s, b) ? undefined : "1 1"}
               />
             ))}
         </svg>
@@ -70,7 +71,7 @@ export function MapPanel({
                   ? "所在位置"
                   : !known(s, key)
                     ? "—"
-                    : r.minutes
+                    : r.minutes && !r.reason
                       ? r.minutes + " 分钟"
                       : has(s, k) || k === "hab"
                         ? "已访问"
@@ -86,6 +87,10 @@ export function MapPanel({
           : "17:00–19:00 沙尘 · 18:00 日落"}
         　往返沿同一路线
       </p>
+      <button className="compare" onClick={() => go("routes")}>
+        <Route />
+        比较路线与中转消耗 <span>规划行程 →</span>
+      </button>
       <div className="list">
         {!has(s, "fix") && (
           <button onClick={() => go("trail")}>
