@@ -46,6 +46,7 @@ import { MapPanel } from "./map";
 import { sound, beep } from "./audio";
 import archiveText from "./archive.json";
 const archive: Record<string, string> = archiveText;
+import { Guide, guide, TravelNote } from "./guide";
 import scenes from "./scenes.json";
 
 type Scene = keyof typeof scenes;
@@ -55,6 +56,7 @@ const art = (id: string) =>
   document.getElementById("art-" + id)?.textContent ?? "./art/" + id + ".webp";
 const fmt = (v: number) => Number(v.toFixed(2));
 const labels: Record<string, string> = {
+  guide: "任务指引",
   map: "区域地图",
   bag: "随身背包",
   journal: "任务日志",
@@ -68,6 +70,7 @@ const labels: Record<string, string> = {
   list: "场景热点",
 };
 const prefs = {
+  guidance: true,
   sound: true,
   motion: !matchMedia("(prefers-reduced-motion: reduce)").matches,
   large: false,
@@ -126,9 +129,10 @@ function App() {
   const [full, setFull] = useState(!!document.fullscreenElement);
   const [opt, set] = useState<typeof prefs>(() => {
     try {
-      return (
-        JSON.parse(localStorage.getItem("mars-options") || "null") ?? prefs
-      );
+      return {
+        ...prefs,
+        ...JSON.parse(localStorage.getItem("mars-options") || "{}"),
+      };
     } catch {
       return prefs;
     }
@@ -146,6 +150,7 @@ function App() {
     }
   };
   const scene = detail || s.site;
+  const step = guide(s, scene);
   const [code, name, spots] = scenes[scene] as [
     string,
     string,
@@ -184,7 +189,7 @@ function App() {
         } else open("pause");
       }
       const panel = (
-        { m: "map", j: "journal", i: "bag", h: "list" } as Record<
+        { g: "guide", m: "map", j: "journal", i: "bag", h: "list" } as Record<
           string,
           string
         >
@@ -280,7 +285,7 @@ function App() {
     power:
       "备用电池" +
       (done("cell") ? "已转接至基地。" : "仍有 24 单位，车外后侧可转接。"),
-    return: "又回到了" + name + "。" + objective(s) + "。",
+    return: step.why,
     gen: "制氧机已" + (s.generator ? "启动。" : "关闭。注意氧气余量。"),
     drink: "饮用了一瓶水。喉咙终于不再发疼。",
     air: "换上备用氧气罐。面罩上的雾气散开了。",
@@ -363,6 +368,39 @@ function App() {
     </div>
   );
   function panel() {
+    if (page === "guide")
+      return (
+        <Guide
+          s={s}
+          scene={scene}
+          go={(id) => {
+            setStack([]);
+            if (id === "cell" && detail) {
+              zoom(null);
+              tell("return");
+              return;
+            }
+            if (
+              ["map", "terminal", "journal", "bag", "freq", "uplink"].includes(
+                id,
+              )
+            ) {
+              setStack([id]);
+              return;
+            }
+            if (keys.includes(id)) {
+              choose(id);
+              return;
+            }
+            if (!spots.some((x) => x[3] === id)) zoom(null);
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLButtonElement>('[data-spot="' + id + '"]')
+                ?.focus(),
+            );
+          }}
+        />
+      );
     if (page === "settings")
       return (
         <div className="list">
@@ -370,6 +408,7 @@ function App() {
             <button key={k} onClick={() => toggle(k)}>
               {
                 {
+                  guidance: "推荐热点标记",
                   sound: "环境音与提示音",
                   large: "大号文字",
                   captions: "环境音字幕",
@@ -391,7 +430,7 @@ function App() {
             点击场景内的圆点，或使用底部行动栏。Tab 切换焦点，Enter 确认。Esc
             逐层返回或暂停。
           </p>
-          <p>M 地图　J 日志　I 背包　H 热点列表</p>
+          <p>G 任务指引　M 地图　J 日志　I 背包　H 热点列表</p>
           <p>
             阅读不耗时。每十分钟耗氧 1，户外耗 2。制氧机耗电 1，仅在舱内补氧
             2。每小时耗水 0.2 L。水或氧气耗尽后可从安全存档重试。
@@ -540,6 +579,7 @@ function App() {
               </div>
             ))}
           </div>
+          {move && <TravelNote from={s} to={n} />}{" "}
           {["bridge", "full"].includes(pending) && (
             <p>
               此方案将锁定本章线路。
@@ -708,7 +748,14 @@ function App() {
             {spots.map(([label, x, y, id]) => (
               <button
                 key={label}
-                className={"point " + (done(id) ? "used" : "")}
+                data-spot={id}
+                className={
+                  "point " +
+                  (done(id) ? "used" : "") +
+                  (opt.guidance && step.target === id && label !== "侧门"
+                    ? " lead"
+                    : "")
+                }
                 style={{ left: x * 100 + "%", top: y * 100 + "%" }}
                 aria-label={label}
                 onClick={() =>
@@ -765,16 +812,20 @@ function App() {
               ))}
             </aside>
           </nav>
-          <div className="mission">
+          <button
+            className="mission"
+            onClick={() => open("guide")}
+            aria-label="任务指引"
+          >
             <Radio />
-            {objective(s)}
+            {step.title} <em>查看指引　G</em>
             {low && (
               <span className="warn">
                 <TriangleAlert />
                 {warnings}
               </span>
             )}
-          </div>
+          </button>
           <div className="dock">
             <div className="story">
               <div className="eyebrow">

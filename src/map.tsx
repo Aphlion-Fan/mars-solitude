@@ -1,3 +1,4 @@
+import { itinerary } from "./guide";
 import {
   sites,
   roads,
@@ -79,7 +80,10 @@ export function MapPanel({
             r = route(s, key);
           return s.site === key ? null : (
             <button key={k} disabled={!!r.reason} onClick={() => go("@" + k)}>
-              {known(s, key) ? sites[key] : "未确认坐标"}
+              <div className="mapitem">
+                {known(s, key) ? sites[key] : "未确认坐标"}
+                <small>{itinerary(s, key)}</small>
+              </div>
               <span>{r.reason || r.minutes + " 分钟 →"}</span>
             </button>
           );

@@ -92,3 +92,16 @@ test("C / 失败重试保留录音档案", async ({ page: p }) => {
   await p.keyboard.press("Escape");
   await expect(p.locator(".location")).toContainText("居住舱");
 });
+test("指引可逐级展开，定位与查看路线不耗时间", async ({ page: p }) => {
+  const { click } = controls(p);
+  await p.goto("/");
+  await click("新游戏");
+  await expect(p.locator(".lead")).toHaveAccessibleName("能源终端");
+  await p.keyboard.press("g");
+  await p.getByText("给我一个具体提示").click();
+  await click("定位下一步", "诊断母线", "气闸", "宇航服", "地图", "太阳能阵列");
+  await expect(p.locator(".travel-note")).toContainText("折返");
+  await p.keyboard.press("Escape");
+  await p.keyboard.press("Escape");
+  await expect(p.locator(".location")).toContainText("14:32");
+});
